@@ -45,3 +45,35 @@ Authorization: Bearer {{loginAlice.response.body.$.data.token}}
 ### Recherche d'une tâche inexistante
 GET {{baseUrl}}/projects/{{projectId}}/tasks/inexistant
 Authorization: Bearer {{loginAlice.response.body.$.data.token}}
+
+### Connexion avec Bob
+# @name loginBob
+POST {{baseUrl}}/auth/login
+Content-Type: application/json
+
+{
+    "email": "bob@example.com",
+    "password": "P@ssword123"
+}
+
+### Accès à un projet autorisé - 200 attendu
+GET {{baseUrl}}/projects/{{projectId}}/tasks
+Authorization: Bearer {{loginBob.response.body.$.data.token}}
+
+### Accès à un projet interdit - 403 attendu
+GET {{baseUrl}}/projects/{{otherProjectId}}/tasks
+Authorization: Bearer {{loginBob.response.body.$.data.token}}
+
+### Accès sans authentification - 401 attendu
+GET {{baseUrl}}/projects/{{projectId}}/tasks
+
+### Détail d'une tâche sans authentification - 401 attendu
+GET {{baseUrl}}/projects/{{projectId}}/tasks/inexistant
+
+### Détail d'une tâche d'un projet interdit - 403 attendu
+GET {{baseUrl}}/projects/{{otherProjectId}}/tasks/{{formationTasks.response.body.$.data.tasks[0].id}}
+Authorization: Bearer {{loginBob.response.body.$.data.token}}
+
+### Vérification de la faille BOLA avec Bob - 404 attendu
+GET {{baseUrl}}/projects/{{projectId}}/tasks/{{formationTasks.response.body.$.data.tasks[0].id}}
+Authorization: Bearer {{loginBob.response.body.$.data.token}}
