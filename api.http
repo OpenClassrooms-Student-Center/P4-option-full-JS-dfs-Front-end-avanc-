@@ -1,0 +1,79 @@
+@baseUrl = http://localhost:8000
+
+### Vérifier que l'API fonctionne
+GET {{baseUrl}}/health
+
+### Connexion avec Alice
+# @name loginAlice
+POST {{baseUrl}}/auth/login
+Content-Type: application/json
+
+{
+    "email": "alice@example.com",
+    "password": "P@ssword123"
+}
+
+### Récupérer le profil d'Alice
+GET {{baseUrl}}/auth/profile
+Authorization: Bearer {{loginAlice.response.body.$.data.token}}
+
+### Récupérer les projets d'Alice
+GET {{baseUrl}}/projects
+Authorization: Bearer {{loginAlice.response.body.$.data.token}}
+
+### Variables des projets de démonstration
+@projectId = cmxd4eovz000bo85a7x2nt0h6
+@otherProjectId = cmxd4ep8g000qo85acmoep91x
+
+### Liste des tâches du projet E-commerce
+GET {{baseUrl}}/projects/{{projectId}}/tasks
+Authorization: Bearer {{loginAlice.response.body.$.data.token}}
+
+### Liste des tâches du projet Formation
+# @name formationTasks
+GET {{baseUrl}}/projects/{{otherProjectId}}/tasks
+Authorization: Bearer {{loginAlice.response.body.$.data.token}}
+
+### Tâche demandée dans son véritable projet
+GET {{baseUrl}}/projects/{{otherProjectId}}/tasks/{{formationTasks.response.body.$.data.tasks[0].id}}
+Authorization: Bearer {{loginAlice.response.body.$.data.token}}
+
+### Tâche demandée dans le mauvais projet
+GET {{baseUrl}}/projects/{{projectId}}/tasks/{{formationTasks.response.body.$.data.tasks[0].id}}
+Authorization: Bearer {{loginAlice.response.body.$.data.token}}
+
+### Recherche d'une tâche inexistante
+GET {{baseUrl}}/projects/{{projectId}}/tasks/inexistant
+Authorization: Bearer {{loginAlice.response.body.$.data.token}}
+
+### Connexion avec Bob
+# @name loginBob
+POST {{baseUrl}}/auth/login
+Content-Type: application/json
+
+{
+    "email": "bob@example.com",
+    "password": "P@ssword123"
+}
+
+### Accès à un projet autorisé - 200 attendu
+GET {{baseUrl}}/projects/{{projectId}}/tasks
+Authorization: Bearer {{loginBob.response.body.$.data.token}}
+
+### Accès à un projet interdit - 403 attendu
+GET {{baseUrl}}/projects/{{otherProjectId}}/tasks
+Authorization: Bearer {{loginBob.response.body.$.data.token}}
+
+### Accès sans authentification - 401 attendu
+GET {{baseUrl}}/projects/{{projectId}}/tasks
+
+### Détail d'une tâche sans authentification - 401 attendu
+GET {{baseUrl}}/projects/{{projectId}}/tasks/inexistant
+
+### Détail d'une tâche d'un projet interdit - 403 attendu
+GET {{baseUrl}}/projects/{{otherProjectId}}/tasks/{{formationTasks.response.body.$.data.tasks[0].id}}
+Authorization: Bearer {{loginBob.response.body.$.data.token}}
+
+### Vérification de la faille BOLA avec Bob - 404 attendu
+GET {{baseUrl}}/projects/{{projectId}}/tasks/{{formationTasks.response.body.$.data.tasks[0].id}}
+Authorization: Bearer {{loginBob.response.body.$.data.token}}
