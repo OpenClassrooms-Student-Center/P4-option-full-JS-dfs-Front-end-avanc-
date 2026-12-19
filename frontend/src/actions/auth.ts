@@ -3,20 +3,24 @@
 import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 
-type LoginResponse = {
+type AuthResponse = {
   success: boolean;
   message: string;
   data?: {
-    token: string;
+    token?: string;
+    errors?: {
+      field: string;
+      message: string;
+    }[];
   };
 };
 
 /**
- * Authentifie l'utilisateur auprès de l'API Express
- * et conserve le JWT dans un cookie HttpOnly.
+ * Envoie les identifiants à l'API Express
+ * et initialise la session utilisateur.
  */
-export async function login(
-  _previousState: string,
+async function authenticate(
+  endpoint: "login" | "register",
   formData: FormData
 ): Promise<string> {
   const email = formData.get("email");
@@ -33,21 +37,28 @@ export async function login(
 
   try {
     const response = await fetch(
-      `${process.env.API_URL}/auth/login`,
+      `${process.env.API_URL}/auth/${endpoint}`,
       {
         method: "POST",
         headers: {
           "Content-Type": "application/json",
         },
-        body: JSON.stringify({ email, password }),
+        body: JSON.stringify({
+          email: email.trim(),
+          password,
+        }),
         cache: "no-store",
       }
     );
 
-    const result: LoginResponse = await response.json();
+    const result: AuthResponse = await response.json();
 
     if (!response.ok || !result.success) {
-      return result.message || "Impossible de se connecter.";
+      return (
+        result.data?.errors?.map((error) => error.message).join(" ") ||
+        result.message ||
+        "Une erreur est survenue."
+      );
     }
 
     const token = result.data?.token;
@@ -64,7 +75,6 @@ export async function login(
       sameSite: "lax",
       path: "/",
     });
-
   } catch {
     return "Le serveur est actuellement indisponible.";
   }
@@ -72,10 +82,23 @@ export async function login(
   redirect("/dashboard");
 }
 
-/**
- * Supprime la session utilisateur et redirige
- * vers la page de connexion.
- */
+/** Connexion d'un utilisateur existant. */
+export async function login(
+  _previousState: string,
+  formData: FormData
+): Promise<string> {
+  return authenticate("login", formData);
+}
+
+/** Inscription d'un nouvel utilisateur. */
+export async function register(
+  _previousState: string,
+  formData: FormData
+): Promise<string> {
+  return authenticate("register", formData);
+}
+
+/** Suppression de la session utilisateur. */
 export async function logout() {
   const cookieStore = await cookies();
 
