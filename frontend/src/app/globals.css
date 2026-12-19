@@ -1,0 +1,26 @@
+@import "tailwindcss";
+
+@import "tailwindcss";
+
+/* Charte graphique Abricot.co */
+@theme {
+  --color-abricot: #d3590b;
+  --color-abricot-link: #b94700;
+  --color-abricot-light: #ffe5d6;
+
+  --color-canvas: #f6f7f8;
+  --color-surface: #ffffff;
+  --color-ink: #202020;
+  --color-muted: #6b7280;
+  --color-outline: #dfe2e7;
+  --color-field-border: #8b929c;
+
+  --color-todo: #ffdddd;
+  --color-in-progress: #fff0d5;
+  --color-done: #ecfdf5;
+}
+
+body {
+  background-color: var(--color-canvas);
+  color: var(--color-ink);
+}
