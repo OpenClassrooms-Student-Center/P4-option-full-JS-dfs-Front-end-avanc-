@@ -71,3 +71,15 @@ export async function login(
 
   redirect("/dashboard");
 }
+
+/**
+ * Supprime la session utilisateur et redirige
+ * vers la page de connexion.
+ */
+export async function logout() {
+  const cookieStore = await cookies();
+
+  cookieStore.delete("abricot_session");
+
+  redirect("/login");
+}

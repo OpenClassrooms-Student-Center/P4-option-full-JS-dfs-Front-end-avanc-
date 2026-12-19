@@ -1,5 +1,7 @@
 import { cookies } from "next/headers";
+import { logout } from "@/actions/auth";
 import { redirect } from "next/navigation";
+import Button from "@/components/ui/Button";
 
 export default async function DashboardPage() {
   const cookieStore = await cookies();
@@ -43,6 +45,12 @@ export default async function DashboardPage() {
       <p className="mt-4">
         Bonjour {user.name || user.email}, bienvenue sur Abricot.co.
       </p>
+
+      <form action={logout}>
+        <Button type="submit">
+          Se déconnecter
+        </Button>
+      </form>
     </main>
   );
 }
