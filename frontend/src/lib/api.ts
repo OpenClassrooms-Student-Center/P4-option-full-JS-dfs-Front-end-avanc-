@@ -51,11 +51,15 @@ export async function apiRequest<T = unknown>(
     throw new ApiError("Le serveur est indisponible.", 503);
   }
 
-  if (response.status === 401) {
+  const result: ApiResponse<T> = await response.json();
+
+  // Un mot de passe actuel incorrect ne rend pas la session invalide.
+  if (
+    response.status === 401 &&
+    result.error !== "INVALID_CURRENT_PASSWORD"
+  ) {
     redirect("/login");
   }
-
-  const result: ApiResponse<T> = await response.json();
 
   if (!response.ok || !result.success) {
     throw new ApiError(
