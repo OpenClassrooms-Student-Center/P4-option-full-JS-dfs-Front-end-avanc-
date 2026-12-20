@@ -1,12 +1,6 @@
 import Link from "next/link";
-import type { Task, TaskStatus, TaskPriority } from "@/types/api";
-
-const statusLabels: Record<TaskStatus, string> = {
-    TODO: "À faire",
-    IN_PROGRESS: "En cours",
-    DONE: "Terminée",
-    CANCELLED: "Annulée",
-};
+import type { Task, TaskStatus } from "@/types/api";
+import { statusLabels, priorityLabels } from "@/lib/taskLabels";
 
 const statusStyles: Record<TaskStatus, string> = {
     TODO: "bg-todo text-red-800",
@@ -15,12 +9,6 @@ const statusStyles: Record<TaskStatus, string> = {
     CANCELLED: "bg-gray-200 text-gray-700",
 };
 
-const priorityLabels: Record<TaskPriority, string> = {
-    LOW: "Basse",
-    MEDIUM: "Normale",
-    HIGH: "Haute",
-    URGENT: "Urgente",
-};
 
 type TaskCardProps = {
     task: Task;

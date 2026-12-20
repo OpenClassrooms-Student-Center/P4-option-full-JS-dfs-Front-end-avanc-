@@ -2,16 +2,18 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { apiGet, ApiError, getCurrentUser } from "@/lib/api";
 import type { Project, Task } from "@/types/api";
-import TaskCard from "@/components/dashboard/TaskCard";
 import ProjectForm, {
     DeleteProjectForm,
 } from "@/components/projects/ProjectForm";
 import ContributorManager from "@/components/projects/ContributorManager";
+import ProjectTasks from "@/components/tasks/ProjectTasks";
+import TaskForm from "@/components/tasks/TaskForm";
 
 type ProjectPageProps = {
     params: Promise<{ id: string }>;
     searchParams: Promise<{
         modal?: string | string[];
+        taskId?: string | string[];
     }>;
 };
 
@@ -20,7 +22,7 @@ export default async function ProjectPage({
     searchParams,
 }: ProjectPageProps) {
     const { id } = await params;
-    const { modal } = await searchParams;
+    const { modal, taskId } = await searchParams;
 
     const path = `/projects/${encodeURIComponent(id)}`;
 
@@ -63,6 +65,15 @@ export default async function ProjectPage({
 
     const isOwner = user.id === project.ownerId;
     const canEdit = project.userRole === "ADMIN";
+
+    const selectedTask =
+        typeof taskId === "string"
+            ? tasks.find((task) => task.id === taskId)
+            : undefined;
+
+    if (typeof taskId === "string" && !selectedTask) {
+        notFound();
+    }
 
     return (
         <div className="space-y-8">
@@ -112,7 +123,9 @@ export default async function ProjectPage({
 
             <section className="rounded-lg border border-outline bg-surface p-5">
                 <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
-                    <h2 className="font-semibold">Membres du projet</h2>
+                    <h2 className="font-semibold">
+                        Membres du projet
+                    </h2>
 
                     {canEdit && (
                         <Link
@@ -141,23 +154,11 @@ export default async function ProjectPage({
                 </ul>
             </section>
 
-            <section className="space-y-4">
-                <h2 className="text-lg font-semibold">
-                    Tâches ({tasks.length})
-                </h2>
-
-                {tasks.length === 0 ? (
-                    <p>Ce projet ne contient aucune tâche.</p>
-                ) : (
-                    <ul className="space-y-3">
-                        {tasks.map((task) => (
-                            <li key={task.id}>
-                                <TaskCard task={task} />
-                            </li>
-                        ))}
-                    </ul>
-                )}
-            </section>
+            <ProjectTasks
+                key={project.id}
+                projectId={project.id}
+                tasks={tasks}
+            />
 
             {modal === "edit" && canEdit && (
                 <ProjectForm project={project} />
@@ -166,10 +167,27 @@ export default async function ProjectPage({
             {modal === "delete" && isOwner && (
                 <DeleteProjectForm project={project} />
             )}
+
             {modal === "members" && canEdit && (
                 <ContributorManager
                     project={project}
                     isOwner={isOwner}
+                />
+            )}
+
+            {modal === "create-task" && (
+                <TaskForm
+                    project={project}
+                    currentUserId={user.id}
+                />
+            )}
+
+            {!modal && selectedTask && (
+                <TaskForm
+                    key={selectedTask.id}
+                    project={project}
+                    task={selectedTask}
+                    currentUserId={user.id}
                 />
             )}
         </div>
