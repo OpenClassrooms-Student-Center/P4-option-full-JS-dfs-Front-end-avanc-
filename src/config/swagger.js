@@ -158,6 +158,46 @@ const options = {
             updatedAt: { type: "string", format: "date-time" },
           },
         },
+        TaskWriteInput: {
+          type: "object",
+          properties: {
+            title: { type: "string", minLength: 2, maxLength: 200 },
+            description: { type: "string", nullable: true, maxLength: 1000 },
+            status: {
+              type: "string",
+              enum: ["TODO", "IN_PROGRESS", "DONE", "CANCELLED"],
+            },
+            priority: {
+              type: "string",
+              enum: ["LOW", "MEDIUM", "HIGH", "URGENT"],
+            },
+            dueDate: {
+              type: "string",
+              format: "date-time",
+              nullable: true,
+            },
+            assigneeIds: {
+              type: "array",
+              items: { type: "string" },
+            },
+          },
+        },
+        TaskResult: {
+          allOf: [
+            { $ref: "#/components/schemas/Success" },
+            {
+              type: "object",
+              properties: {
+                data: {
+                  type: "object",
+                  properties: {
+                    task: { $ref: "#/components/schemas/Task" },
+                  },
+                },
+              },
+            },
+          ],
+        },
         Success: {
           type: "object",
           properties: {
