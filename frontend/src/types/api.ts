@@ -67,3 +67,29 @@ export type DashboardProject = {
   description: string | null;
   tasks: Task[];
 };
+
+export type ProjectRole = "ADMIN" | "CONTRIBUTOR";
+
+export type ProjectMember = {
+  id: string;
+  role: ProjectRole;
+  joinedAt: string;
+  userId: string;
+  projectId: string;
+  user: User;
+};
+
+export type Project = {
+  id: string;
+  name: string;
+  description: string | null;
+  ownerId: string;
+  owner: User;
+  members: ProjectMember[];
+  userRole: ProjectRole;
+  createdAt: string;
+  updatedAt: string;
+  _count: {
+    tasks: number;
+  };
+};
