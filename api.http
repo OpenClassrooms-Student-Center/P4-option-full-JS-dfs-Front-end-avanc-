@@ -1,104 +1,277 @@
+# ============================================================
+# ABRICOT.CO — TESTS REST CLIENT
+# Environnement de développement local
+#
+# Exécuter les connexions avant les requêtes authentifiées.
+# Exécuter les scénarios CRUD dans leur ordre d'apparition.
+# ============================================================
+
 @baseUrl = http://localhost:8000
+@json = application/json
+@testPassword = P@ssword123
 
-### Vérifier que l'API fonctionne
-GET {{baseUrl}}/health
-
-### Connexion avec Alice
-# @name loginAlice
-POST {{baseUrl}}/auth/login
-Content-Type: application/json
-
-{
-    "email": "alice@example.com",
-    "password": "P@ssword123"
-}
-
-### Récupérer le profil d'Alice
-GET {{baseUrl}}/auth/profile
-Authorization: Bearer {{loginAlice.response.body.$.data.token}}
-
-### Récupérer les projets d'Alice
-GET {{baseUrl}}/projects
-Authorization: Bearer {{loginAlice.response.body.$.data.token}}
-
-### Variables des projets de démonstration
+# Projets de démonstration
 @projectId = cmxd4eovz000bo85a7x2nt0h6
 @otherProjectId = cmxd4ep8g000qo85acmoep91x
 
-### Liste des tâches du projet E-commerce
-GET {{baseUrl}}/projects/{{projectId}}/tasks
-Authorization: Bearer {{loginAlice.response.body.$.data.token}}
+# Tokens JWT
+@aliceToken = {{loginAlice.response.body.$.data.token}}
+@bobToken = {{loginBob.response.body.$.data.token}}
+@carolineToken = {{loginCaroline.response.body.$.data.token}}
+@emmaToken = {{loginEmma.response.body.$.data.token}}
 
-### Liste des tâches du projet Formation
-# @name formationTasks
-GET {{baseUrl}}/projects/{{otherProjectId}}/tasks
-Authorization: Bearer {{loginAlice.response.body.$.data.token}}
+# Identifiants utilisateurs
+@aliceId = {{loginAlice.response.body.$.data.user.id}}
+@carolineId = {{loginCaroline.response.body.$.data.user.id}}
+@emmaId = {{loginEmma.response.body.$.data.user.id}}
 
-### Tâche demandée dans son véritable projet
-GET {{baseUrl}}/projects/{{otherProjectId}}/tasks/{{formationTasks.response.body.$.data.tasks[0].id}}
-Authorization: Bearer {{loginAlice.response.body.$.data.token}}
+# Identifiants des tâches utilisées pendant les tests
+@formationTaskId = {{formationTasks.response.body.$.data.tasks[0].id}}
+@demoTaskId = {{createDemoTask.response.body.$.data.task.id}}
+@contributorTaskId = {{contributorTask.response.body.$.data.task.id}}
 
-### Tâche demandée dans le mauvais projet
-GET {{baseUrl}}/projects/{{projectId}}/tasks/{{formationTasks.response.body.$.data.tasks[0].id}}
-Authorization: Bearer {{loginAlice.response.body.$.data.token}}
 
-### Recherche d'une tâche inexistante
-GET {{baseUrl}}/projects/{{projectId}}/tasks/inexistant
-Authorization: Bearer {{loginAlice.response.body.$.data.token}}
+### 00 — SANTÉ API | 200
+GET {{baseUrl}}/health
 
-### Connexion avec Bob
+
+### 01.01 — AUTH | Connexion Alice (propriétaire) | 200
+# @name loginAlice
+POST {{baseUrl}}/auth/login
+Content-Type: {{json}}
+
+{
+    "email": "alice@example.com",
+    "password": "{{testPassword}}"
+}
+
+### 01.02 — AUTH | Connexion Bob (administrateur) | 200
 # @name loginBob
 POST {{baseUrl}}/auth/login
-Content-Type: application/json
+Content-Type: {{json}}
 
 {
     "email": "bob@example.com",
-    "password": "P@ssword123"
+    "password": "{{testPassword}}"
 }
 
-### Accès à un projet autorisé - 200 attendu
-GET {{baseUrl}}/projects/{{projectId}}/tasks
-Authorization: Bearer {{loginBob.response.body.$.data.token}}
+### 01.03 — AUTH | Connexion Caroline (contributrice) | 200
+# @name loginCaroline
+POST {{baseUrl}}/auth/login
+Content-Type: {{json}}
 
-### Accès à un projet interdit - 403 attendu
+{
+    "email": "caroline@example.com",
+    "password": "{{testPassword}}"
+}
+
+### 01.04 — AUTH | Connexion Emma (non-membre) | 200
+# @name loginEmma
+POST {{baseUrl}}/auth/login
+Content-Type: {{json}}
+
+{
+    "email": "emma@example.com",
+    "password": "{{testPassword}}"
+}
+
+
+### 02.01 — PROFIL | Récupérer le profil d'Alice | 200
+GET {{baseUrl}}/auth/profile
+Authorization: Bearer {{aliceToken}}
+
+### 02.02 — PROJETS | Récupérer les projets d'Alice | 200
+GET {{baseUrl}}/projects
+Authorization: Bearer {{aliceToken}}
+
+
+### 03.01 — LECTURE | Tâches du projet E-commerce | 200
+GET {{baseUrl}}/projects/{{projectId}}/tasks
+Authorization: Bearer {{aliceToken}}
+
+### 03.02 — LECTURE | Tâches du projet Formation | 200
+# @name formationTasks
 GET {{baseUrl}}/projects/{{otherProjectId}}/tasks
-Authorization: Bearer {{loginBob.response.body.$.data.token}}
+Authorization: Bearer {{aliceToken}}
 
-### Accès sans authentification - 401 attendu
+### 03.03 — LECTURE | Détail dans le véritable projet | 200
+GET {{baseUrl}}/projects/{{otherProjectId}}/tasks/{{formationTaskId}}
+Authorization: Bearer {{aliceToken}}
+
+### 03.04 — BOLA | Détail dans le mauvais projet | 404
+GET {{baseUrl}}/projects/{{projectId}}/tasks/{{formationTaskId}}
+Authorization: Bearer {{aliceToken}}
+
+### 03.05 — LECTURE | Tâche inexistante | 404
+GET {{baseUrl}}/projects/{{projectId}}/tasks/inexistant
+Authorization: Bearer {{aliceToken}}
+
+### 03.06 — PERMISSIONS | Projet autorisé pour Bob | 200
+GET {{baseUrl}}/projects/{{projectId}}/tasks
+Authorization: Bearer {{bobToken}}
+
+### 03.07 — PERMISSIONS | Projet interdit pour Bob | 403
+GET {{baseUrl}}/projects/{{otherProjectId}}/tasks
+Authorization: Bearer {{bobToken}}
+
+### 03.08 — AUTH | Liste sans JWT | 401
 GET {{baseUrl}}/projects/{{projectId}}/tasks
 
-### Détail d'une tâche sans authentification - 401 attendu
+### 03.09 — AUTH | Détail sans JWT | 401
 GET {{baseUrl}}/projects/{{projectId}}/tasks/inexistant
 
-### Détail d'une tâche d'un projet interdit - 403 attendu
-GET {{baseUrl}}/projects/{{otherProjectId}}/tasks/{{formationTasks.response.body.$.data.tasks[0].id}}
-Authorization: Bearer {{loginBob.response.body.$.data.token}}
+### 03.10 — PERMISSIONS | Détail d'un projet interdit | 403
+GET {{baseUrl}}/projects/{{otherProjectId}}/tasks/{{formationTaskId}}
+Authorization: Bearer {{bobToken}}
 
-### Vérification de la faille BOLA avec Bob - 404 attendu
-GET {{baseUrl}}/projects/{{projectId}}/tasks/{{formationTasks.response.body.$.data.tasks[0].id}}
-Authorization: Bearer {{loginBob.response.body.$.data.token}}
+### 03.11 — BOLA | Détournement d'identifiant par Bob | 404
+GET {{baseUrl}}/projects/{{projectId}}/tasks/{{formationTaskId}}
+Authorization: Bearer {{bobToken}}
 
-### Demande de réinitialisation - 202 attendu
+
+### 04.01 — CRUD | Créer une tâche | 201
+# @name createDemoTask
+POST {{baseUrl}}/projects/{{projectId}}/tasks
+Authorization: Bearer {{aliceToken}}
+Content-Type: {{json}}
+
+{
+    "title": "Tester le CRUD Abricot",
+    "description": "Vérifier le fonctionnement du contrôleur",
+    "status": "TODO",
+    "priority": "HIGH",
+    "dueDate": "2027-01-15T12:00:00.000Z",
+    "assigneeIds": ["{{aliceId}}"]
+}
+
+### 04.02 — CRUD | Modifier la tâche | 200
+PUT {{baseUrl}}/projects/{{projectId}}/tasks/{{demoTaskId}}
+Authorization: Bearer {{aliceToken}}
+Content-Type: {{json}}
+
+{
+    "status": "IN_PROGRESS",
+    "priority": "URGENT"
+}
+
+### 04.03 — VALIDATION | Assignation inexistante | 400
+PUT {{baseUrl}}/projects/{{projectId}}/tasks/{{demoTaskId}}
+Authorization: Bearer {{aliceToken}}
+Content-Type: {{json}}
+
+{
+    "assigneeIds": ["utilisateur-inexistant"]
+}
+
+### 04.04 — BOLA | Modification dans le mauvais projet | 404
+PUT {{baseUrl}}/projects/{{otherProjectId}}/tasks/{{demoTaskId}}
+Authorization: Bearer {{aliceToken}}
+Content-Type: {{json}}
+
+{
+    "status": "DONE"
+}
+
+### 04.05 — CRUD | Retirer toutes les assignations | 200
+PUT {{baseUrl}}/projects/{{projectId}}/tasks/{{demoTaskId}}
+Authorization: Bearer {{aliceToken}}
+Content-Type: {{json}}
+
+{
+    "assigneeIds": []
+}
+
+### 04.06 — CRUD | Supprimer la tâche | 200
+DELETE {{baseUrl}}/projects/{{projectId}}/tasks/{{demoTaskId}}
+Authorization: Bearer {{aliceToken}}
+
+### 04.07 — CRUD | Vérifier la suppression | 404
+GET {{baseUrl}}/projects/{{projectId}}/tasks/{{demoTaskId}}
+Authorization: Bearer {{aliceToken}}
+
+
+### 05.01 — PERMISSIONS | Création par Caroline | 201
+# @name contributorTask
+POST {{baseUrl}}/projects/{{projectId}}/tasks
+Authorization: Bearer {{carolineToken}}
+Content-Type: {{json}}
+
+{
+    "title": "Test des permissions",
+    "assigneeIds": ["{{carolineId}}", "{{aliceId}}"]
+}
+
+### 05.02 — PERMISSIONS | Modification par Bob | 200
+PUT {{baseUrl}}/projects/{{projectId}}/tasks/{{contributorTaskId}}
+Authorization: Bearer {{bobToken}}
+Content-Type: {{json}}
+
+{
+    "status": "DONE"
+}
+
+### 05.03 — PERMISSIONS | Création par Emma | 403
+POST {{baseUrl}}/projects/{{projectId}}/tasks
+Authorization: Bearer {{emmaToken}}
+Content-Type: {{json}}
+
+{
+    "title": "Création interdite"
+}
+
+### 05.04 — PERMISSIONS | Modification par Emma | 403
+PUT {{baseUrl}}/projects/{{projectId}}/tasks/{{contributorTaskId}}
+Authorization: Bearer {{emmaToken}}
+Content-Type: {{json}}
+
+{
+    "status": "CANCELLED"
+}
+
+### 05.05 — VALIDATION | Assignation d'un non-membre | 400
+PUT {{baseUrl}}/projects/{{projectId}}/tasks/{{contributorTaskId}}
+Authorization: Bearer {{aliceToken}}
+Content-Type: {{json}}
+
+{
+    "assigneeIds": ["{{emmaId}}"]
+}
+
+### 05.06 — PERMISSIONS | Suppression par Emma | 403
+DELETE {{baseUrl}}/projects/{{projectId}}/tasks/{{contributorTaskId}}
+Authorization: Bearer {{emmaToken}}
+
+### 05.07 — BOLA | Suppression dans le mauvais projet | 404
+DELETE {{baseUrl}}/projects/{{otherProjectId}}/tasks/{{contributorTaskId}}
+Authorization: Bearer {{aliceToken}}
+
+### 05.08 — PERMISSIONS | Suppression par Caroline | 200
+DELETE {{baseUrl}}/projects/{{projectId}}/tasks/{{contributorTaskId}}
+Authorization: Bearer {{carolineToken}}
+
+
+### 06.01 — PASSWORD RESET | Adresse connue | 202
 POST {{baseUrl}}/auth/forgot-password
-Content-Type: application/json
+Content-Type: {{json}}
 
 {
     "email": "alice@example.com"
 }
 
-### Adresse inconnue - même réponse 202 attendue
+### 06.02 — PASSWORD RESET | Adresse inconnue | 202
 POST {{baseUrl}}/auth/forgot-password
-Content-Type: application/json
+Content-Type: {{json}}
 
 {
     "email": "inconnu@example.com"
 }
 
-### Réutilisation du token - 400 attendu
+### 06.03 — PASSWORD RESET | Réutilisation du token | 400
+# Utiliser un token déjà consommé
 # @prompt resetToken Token déjà utilisé
 # @prompt password Nouveau mot de passe
 POST {{baseUrl}}/auth/reset-password
-Content-Type: application/json
+Content-Type: {{json}}
 
 {
     "token": "{{resetToken}}",
