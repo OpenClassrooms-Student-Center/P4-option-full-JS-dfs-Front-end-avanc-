@@ -14,9 +14,14 @@ const getSecret = () => {
  * @param {string} email
  * @returns {string}
  */
-export const generateToken = (userId, email) => {
+export const generateToken = (userId, email, tokenVersion = 0) => {
   const expiresIn = process.env.JWT_EXPIRES_IN || "7d";
-  return jwt.sign({ userId, email }, getSecret(), { expiresIn });
+
+  return jwt.sign(
+    { userId, email, tokenVersion },
+    getSecret(),
+    { expiresIn }
+  );
 };
 
 /**

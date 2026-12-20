@@ -19,7 +19,10 @@ export const authenticateToken = async (req, res, next) => {
     const decoded = verifyToken(token);
     const user = await prisma.user.findUnique({
       where: { id: decoded.userId },
-      select: publicUserSelect,
+      select: {
+        ...publicUserSelect,
+        tokenVersion: true,
+      },
     });
 
     if (!user) {
@@ -27,7 +30,16 @@ export const authenticateToken = async (req, res, next) => {
       return;
     }
 
-    req.user = user;
+    if (decoded.tokenVersion !== user.tokenVersion) {
+      sendAuthError(res, "Session invalide");
+      return;
+    }
+
+    req.user = {
+      id: user.id,
+      email: user.email,
+      name: user.name,
+    };
     next();
   } catch (error) {
     sendAuthError(res, error.message);

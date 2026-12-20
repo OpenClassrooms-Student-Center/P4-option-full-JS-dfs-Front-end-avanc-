@@ -62,7 +62,11 @@ export const login = async (req, res) => {
     return;
   }
 
-  const token = generateToken(user.id, user.email);
+  const token = generateToken(
+    user.id,
+    user.email,
+    user.tokenVersion
+  );
   sendSuccess(res, "Connexion réussie", {
     user: { id: user.id, email: user.email, name: user.name, createdAt: user.createdAt },
     token,
@@ -127,7 +131,12 @@ export const updatePassword = async (req, res) => {
 
   await prisma.user.update({
     where: { id: req.user.id },
-    data: { password: await bcrypt.hash(newPassword, SALT_ROUNDS) },
+    data: {
+      password: await bcrypt.hash(newPassword, SALT_ROUNDS),
+      passwordResetTokenHash: null,
+      passwordResetExpiresAt: null,
+      tokenVersion: { increment: 1 },
+    },
   });
   sendSuccess(res, "Mot de passe mis à jour avec succès");
 };

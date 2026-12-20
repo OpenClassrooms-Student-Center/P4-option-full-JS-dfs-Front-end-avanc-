@@ -2,6 +2,12 @@ import { Router } from "express";
 import { register, login, getProfile, updateProfile, updatePassword } from "../controllers/authController.js";
 import { authenticateToken } from "../middleware/auth.js";
 
+import { rateLimit } from "express-rate-limit";
+import {
+  forgotPassword,
+  resetPassword,
+} from "../controllers/passwordResetController.js";
+
 const router = Router();
 
 /**
@@ -175,5 +181,90 @@ router.put("/profile", authenticateToken, updateProfile);
  *             schema: { $ref: '#/components/schemas/Error' }
  */
 router.put("/password", authenticateToken, updatePassword);
+
+
+const resetLimiter = rateLimit({
+  windowMs: 15 * 60 * 1000,
+  limit: 30,
+  standardHeaders: "draft-8",
+  legacyHeaders: false,
+  message: {
+    success: false,
+    message: "Trop de tentatives. Réessayez plus tard.",
+    error: "RATE_LIMIT_EXCEEDED",
+  },
+});
+
+const accountLimiter = rateLimit({
+  windowMs: 15 * 60 * 1000,
+  limit: 5,
+  standardHeaders: "draft-8",
+  legacyHeaders: false,
+  skip: (req) => typeof req.body?.email !== "string",
+  keyGenerator: (req) => req.body.email.trim().toLowerCase(),
+  message: {
+    success: false,
+    message: "Trop de tentatives. Réessayez plus tard.",
+    error: "RATE_LIMIT_EXCEEDED",
+  },
+});
+
+/**
+ * @openapi
+ * /auth/forgot-password:
+ *   post:
+ *     summary: Demander un lien de réinitialisation
+ *     tags: [Authentification]
+ *     security: []
+ *     requestBody:
+ *       required: true
+ *       content:
+ *         application/json:
+ *           schema:
+ *             type: object
+ *             required: [email]
+ *             properties:
+ *               email: { type: string, format: email }
+ *     responses:
+ *       202:
+ *         description: Demande acceptée
+ *       400:
+ *         description: Adresse e-mail invalide
+ *       429:
+ *         description: Trop de tentatives
+ */
+router.post(
+  "/forgot-password",
+  resetLimiter,
+  accountLimiter,
+  forgotPassword
+);
+
+/**
+ * @openapi
+ * /auth/reset-password:
+ *   post:
+ *     summary: Réinitialiser le mot de passe
+ *     tags: [Authentification]
+ *     security: []
+ *     requestBody:
+ *       required: true
+ *       content:
+ *         application/json:
+ *           schema:
+ *             type: object
+ *             required: [token, newPassword]
+ *             properties:
+ *               token: { type: string }
+ *               newPassword: { type: string, format: password }
+ *     responses:
+ *       200:
+ *         description: Mot de passe réinitialisé
+ *       400:
+ *         description: Token invalide ou mot de passe non conforme
+ *       429:
+ *         description: Trop de tentatives
+ */
+router.post("/reset-password", resetLimiter, resetPassword);
 
 export default router;
