@@ -1,188 +1,407 @@
-# Abricot.co — API back-end (Node.js / Express)
 
-API REST de l'application **Abricot.co**, SaaS de gestion de projets et de tâches.
-Ce dépôt est le **starter back-end de l'option Full JS** : une partie de l'API est déjà opérationnelle,
-une pull request d'un collègue est en attente de revue, et certaines fonctionnalités restent à développer.
+# 🍑 Abricot.co — Gestion collaborative de projets
 
-> Stack : Node.js 20+, Express 5, Prisma 6 (SQLite), JWT, Swagger (OpenAPI 3).
+Application SaaS de gestion de projets et de tâches, développée dans le cadre du parcours Développeur Fullstack JavaScript d'OpenClassrooms.
 
----
+Ce projet complète le starter back-end Full JS fourni par OpenClassrooms et intègre une interface Next.js connectée à une API REST Express.
 
-## 🚀 Installation et démarrage
+## Fonctionnalités
+
+- Inscription, connexion et déconnexion.
+- Gestion du profil et du mot de passe.
+- Réinitialisation du mot de passe par e-mail.
+- Création, modification et suppression des projets.
+- Gestion des administrateurs et des contributeurs.
+- Gestion des tâches, des priorités et des échéances.
+- Assignation à plusieurs utilisateurs.
+- Gestion des commentaires.
+- Tableau de bord personnel avec trois vues :
+  - Liste des tâches par urgence.
+  - Kanban mensuel avec glisser-déposer et alternative au déplacement.
+  - Regroupement des tâches par projet.
+- Affichage optionnel des tâches annulées.
+- Interface responsive.
+- Documentation interactive de l'API avec Swagger.
+
+## Stack technique
+
+| Front-end | Back-end | Outils |
+|---|---|---|
+| Next.js 16 | Node.js | Git / GitHub |
+| React 19 | Express 5 | ESLint |
+| TypeScript | Prisma 6 | Swagger / OpenAPI |
+| Tailwind CSS 4 | SQLite | Docker / Mailpit |
+
+## Installation
+
+### Prérequis
+
+- Node.js 22 recommandé.
+- npm.
+- Git.
+- Docker et Docker Compose pour la messagerie de développement.
+
+### 1. Cloner le dépôt
 
 ```bash
-# 1. Variables d'environnement : copiez le fichier d'exemple puis changez JWT_SECRET
+git clone https://github.com/auraweb74-S/P4-option-full-JS-dfs-Front-end-avanc-.git abricot
+cd abricot
+```
+
+### 2. Configurer le back-end
+
+```bash
 cp .env.example .env
+npm ci
+```
 
-# 2. Dépendances
-npm install
+Générer un secret JWT aléatoire :
 
-# 3. Base de données : génération du client Prisma, migrations et jeu de données de test
+```bash
+node -e "console.log(require('crypto').randomBytes(32).toString('hex'))"
+```
+
+Remplacer la valeur de `JWT_SECRET` dans `.env` par le secret généré.
+
+Initialiser la base de données :
+
+```bash
 npm run setup
+```
 
-# 4. Serveur de développement (rechargement automatique)
+Cette commande génère le client Prisma, applique les migrations et initialise les données de démonstration.
+
+**Attention :** le script de seed supprime les données existantes avant de recréer les données de test. Ne pas l'utiliser sur une base contenant des données à conserver.
+
+### 3. Démarrer Mailpit
+
+Depuis la racine du dépôt :
+
+```bash
+docker compose up -d mailpit
+```
+
+Mailpit permet de consulter les e-mails de réinitialisation de mot de passe sans envoyer de véritables e-mails.
+
+### 4. Démarrer l'API
+
+```bash
 npm run dev
 ```
 
-- API : http://localhost:8000
-- Documentation interactive (Swagger) : http://localhost:8000/api-docs
-- Santé de l'API : http://localhost:8000/health
+### 5. Configurer et démarrer le front-end
 
-| Script | Rôle |
+Dans un second terminal :
+
+```bash
+cd frontend
+cp .env.example .env.local
+npm ci
+npm run dev
+```
+
+La variable `API_URL` permet au serveur Next.js de communiquer avec l'API Express.
+
+## Services disponibles
+
+| Service | Adresse |
 |---|---|
-| `npm run dev` | Démarre l'API avec rechargement automatique |
-| `npm start` | Démarre l'API |
-| `npm run setup` | Génère le client Prisma, applique les migrations et peuple la base |
-| `npm run seed` | Réinitialise les données de test (⚠️ vide la base) |
-| `npm run db:studio` | Ouvre Prisma Studio pour explorer la base |
-| `npm run lint` | Analyse statique du code (ESLint) |
+| Application | http://localhost:3000 |
+| API REST | http://localhost:8000 |
+| Swagger | http://localhost:8000/api-docs |
+| Spécification OpenAPI JSON | http://localhost:8000/api-docs.json |
+| Santé de l'API | http://localhost:8000/health |
+| Mailpit | http://localhost:8025 |
 
-### Comptes de test
+## Comptes de démonstration
 
-Tous les comptes ont le mot de passe **`P@ssword123`**.
+Tous les comptes du seed utilisent le mot de passe `P@ssword123`.
 
-| Utilisateur | Email | Rôle notable |
+| Utilisateur | Adresse e-mail | Rôle dans le projet E-commerce |
 |---|---|---|
-| Alice Martin | alice@example.com | Propriétaire du projet « Application E-commerce » |
-| Bob Dupont | bob@example.com | Administrateur du projet « Application E-commerce » |
-| Caroline Leroy | caroline@example.com | Contributrice du projet « Application E-commerce » |
-| Emma Rousseau | emma@example.com | Propriétaire du projet « Système de Gestion RH » |
+| Alice Martin | alice@example.com | Propriétaire |
+| Bob Dupont | bob@example.com | Administrateur |
+| Caroline Leroy | caroline@example.com | Contributrice |
+| Emma Rousseau | emma@example.com | Non-membre |
 
-Les autres comptes (david, francois, gabrielle, henri, isabelle, jacques @example.com) sont membres d'autres projets.
+Ces comptes permettent notamment de tester les différents niveaux d'autorisation.
 
-### CORS
+Les rôles sont propres à chaque projet et non au compte utilisateur.
 
-Seules les origines listées dans `CORS_ORIGINS` (fichier `.env`) peuvent appeler l'API depuis un navigateur.
-Par défaut : `http://localhost:3000` (Next.js) et `http://localhost:5173` (Vite).
+## Architecture générale
 
----
+```mermaid
+flowchart TD
+    U[Navigateur utilisateur]
+    N[Next.js / React]
+    C[Cookie de session HttpOnly]
+    E[API REST Express]
+    M[Middlewares et autorisations]
+    CT[Contrôleurs]
+    P[Prisma ORM]
+    DB[(SQLite)]
+    SMTP[Mailpit - SMTP]
 
-## 🗂️ Structure du projet
-
+    U <--> N
+    N <--> C
+    N <-->|HTTP JSON et JWT Bearer| E
+    E --> M
+    M --> CT
+    CT --> P
+    P <--> DB
+    CT --> SMTP
 ```
-prisma/              Schéma de données et migrations
-scripts/seed.js      Jeu de données de test
-src/
-  app.js             Configuration Express (sécurité, CORS, routes, erreurs)
-  index.js           Démarrage du serveur
-  config/swagger.js  Configuration OpenAPI (schémas communs)
-  routes/            Déclaration des routes + documentation @openapi
-  controllers/       Logique des endpoints
-  middleware/        Authentification JWT, contrôle d'accès aux projets
-  utils/             Validation, permissions, réponses, tri...
+
+Le front-end gère l'interface, la navigation et les interactions utilisateur.
+
+Le serveur Next.js communique avec l'API Express, qui centralise la validation, les règles métier et les contrôles d'accès.
+
+Prisma assure l'accès à la base de données SQLite.
+
+Cette séparation permet de développer et de maintenir indépendamment les deux parties de l'application.
+
+## Structure du projet
+
+```text
+abricot/
+├── frontend/
+│   ├── src/
+│   │   ├── actions/          # Server Actions
+│   │   ├── app/              # Pages et layouts Next.js
+│   │   ├── components/       # Composants React
+│   │   ├── lib/              # Communication API et fonctions utilitaires
+│   │   └── types/            # Types TypeScript
+│   ├── package.json
+│   └── .env.example
+├── prisma/
+│   ├── migrations/
+│   └── schema.prisma
+├── scripts/
+│   └── seed.js
+├── src/
+│   ├── config/            # Configuration Swagger
+│   ├── controllers/       # Logique métier des endpoints
+│   ├── lib/               # Client Prisma
+│   ├── middleware/        # Authentification et contrôle d'accès
+│   ├── routes/            # Routes REST et annotations OpenAPI
+│   ├── services/          # Services externes
+│   ├── utils/             # Validation, permissions et tri
+│   ├── app.js
+│   └── index.js
+├── api.http
+├── compose.yaml
+├── .env.example
+└── package.json
 ```
 
----
+## Modèle de données
 
-## 🔐 Droits d'accès
+Le modèle Prisma repose principalement sur les entités suivantes :
 
-Tous les utilisateurs ont le même compte ; leurs droits dépendent de leur rôle **dans chaque projet**.
+```mermaid
+erDiagram
+    User ||--o{ Project : possede
+    User ||--o{ ProjectMember : participe
+    Project ||--o{ ProjectMember : contient
+    Project ||--o{ Task : contient
+    User ||--o{ Task : cree
+    User ||--o{ TaskAssignee : est_assigne
+    Task ||--o{ TaskAssignee : possede
+    Task ||--o{ Comment : contient
+    User ||--o{ Comment : redige
+```
+
+Les tables de liaison permettent de gérer plusieurs membres par projet et plusieurs utilisateurs assignés à une tâche.
+
+Certaines opérations comprenant plusieurs écritures utilisent des transactions Prisma afin de garantir leur atomicité.
+
+## Droits d'accès
 
 | Action | Propriétaire | Administrateur | Contributeur | Non-membre |
-|---|:-:|:-:|:-:|:-:|
-| Créer un projet (on en devient propriétaire) | ✅ | ✅ | ✅ | ✅ |
-| Consulter le projet et ses tâches | ✅ | ✅ | ✅ | ❌ 403 |
-| Modifier le projet | ✅ | ✅ | ❌ 403 | ❌ 403 |
-| Ajouter / retirer des contributeurs | ✅ | ✅ | ❌ 403 | ❌ 403 |
-| Supprimer le projet | ✅ | ❌ 403 | ❌ 403 | ❌ 403 |
-| Créer / modifier / supprimer une tâche | ✅ | ✅ | ✅ | ❌ 403 |
-| Commenter une tâche | ✅ | ✅ | ✅ | ❌ 403 |
-| Modifier un commentaire | auteur uniquement | auteur uniquement | auteur uniquement | ❌ |
-| Supprimer un commentaire | ✅ | ✅ | auteur uniquement | ❌ |
+|---|:---:|:---:|:---:|:---:|
+| Créer son propre projet | Oui | Oui | Oui | Oui |
+| Consulter le projet | Oui | Oui | Oui | Non |
+| Modifier le projet | Oui | Oui | Non | Non |
+| Supprimer le projet | Oui | Non | Non | Non |
+| Ajouter ou retirer un contributeur | Oui | Oui | Non | Non |
+| Ajouter ou retirer un administrateur | Oui | Non | Non | Non |
+| Créer, modifier ou supprimer une tâche | Oui | Oui | Oui | Non |
+| Ajouter un commentaire | Oui | Oui | Oui | Non |
+| Modifier un commentaire | Auteur | Auteur | Auteur | Non |
+| Supprimer un commentaire | Oui | Oui | Auteur | Non |
 
-Le propriétaire est exposé avec le rôle `ADMIN` dans le champ `userRole` des projets.
+Le propriétaire est exposé avec le rôle `ADMIN` dans le champ `userRole`.
 
----
+La distinction entre propriétaire et administrateur reste vérifiée côté serveur pour les opérations sensibles.
 
-## 📡 Endpoints
+## API REST
 
-Toutes les routes, sauf `/auth/register`, `/auth/login` et `/health`, nécessitent le header
-`Authorization: Bearer <token>`.
+La documentation complète des paramètres, schémas, réponses et erreurs est disponible dans Swagger.
 
-| | Méthode | Route | Description |
-|---|---|---|---|
-| ✅ | POST | `/auth/register` | Inscription |
-| ✅ | POST | `/auth/login` | Connexion |
-| ✅ | GET / PUT | `/auth/profile` | Lire / modifier son profil |
-| ✅ | PUT | `/auth/password` | Modifier son mot de passe |
-| ✅ | GET | `/users/search?query=` | Rechercher des utilisateurs (autocomplete) |
-| ✅ | GET / POST | `/projects` | Lister ses projets / créer un projet |
-| ✅ | GET / PUT / DELETE | `/projects/:id` | Détail / modification / suppression d'un projet |
-| ✅ | POST | `/projects/:id/contributors` | Ajouter un contributeur |
-| ✅ | DELETE | `/projects/:id/contributors/:userId` | Retirer un contributeur |
-| ✅ | GET | `/dashboard/assigned-tasks` | Tâches assignées (les plus urgentes d'abord) |
-| ✅ | GET | `/dashboard/projects-with-tasks` | Projets où l'on a des tâches assignées |
-| ✅ | GET | `/dashboard/stats` | Statistiques personnelles |
-| 🔍 | GET | `/projects/:id/tasks` | Tâches d'un projet — **PR `feature/tasks-read`** |
-| 🔍 | GET | `/projects/:id/tasks/:taskId` | Détail d'une tâche — **PR `feature/tasks-read`** |
-| 🛠️ | POST | `/projects/:id/tasks` | Créer une tâche — **à implémenter** |
-| 🛠️ | PUT / DELETE | `/projects/:id/tasks/:taskId` | Modifier / supprimer une tâche — **à implémenter** |
-| 🛠️ | GET / POST | `/projects/:id/tasks/:taskId/comments` | Lister / ajouter des commentaires — **à implémenter** |
-| 🛠️ | GET / PUT / DELETE | `/projects/:id/tasks/:taskId/comments/:commentId` | Détail / modification / suppression d'un commentaire — **à implémenter** |
+### Authentification
 
-Les routes 🛠️ existent déjà mais répondent `501 NOT_IMPLEMENTED`.
+| Méthode | Route |
+|---|---|
+| POST | `/auth/register` |
+| POST | `/auth/login` |
+| GET / PUT | `/auth/profile` |
+| PUT | `/auth/password` |
+| POST | `/auth/forgot-password` |
+| POST | `/auth/reset-password` |
 
-### Format des réponses
+### Projets et contributeurs
 
-```jsonc
-// Succès
-{ "success": true, "message": "Projet créé avec succès", "data": { "project": { ... } } }
+| Méthode | Route |
+|---|---|
+| GET / POST | `/projects` |
+| GET / PUT / DELETE | `/projects/:id` |
+| POST | `/projects/:id/contributors` |
+| DELETE | `/projects/:id/contributors/:userId` |
+| GET | `/users/search?query=` |
 
-// Erreur
-{ "success": false, "message": "Accès refusé au projet", "error": "FORBIDDEN" }
+### Tâches et commentaires
 
-// Erreur de validation (400)
-{ "success": false, "message": "Données invalides", "error": "VALIDATION_ERROR",
-  "data": { "errors": [{ "field": "title", "message": "Le titre de la tâche est requis" }] } }
+| Méthode | Route |
+|---|---|
+| GET / POST | `/projects/:id/tasks` |
+| GET / PUT / DELETE | `/projects/:id/tasks/:taskId` |
+| GET / POST | `/projects/:id/tasks/:taskId/comments` |
+| GET / PUT / DELETE | `/projects/:id/tasks/:taskId/comments/:commentId` |
+
+### Tableau de bord
+
+| Méthode | Route |
+|---|---|
+| GET | `/dashboard/assigned-tasks` |
+| GET | `/dashboard/projects-with-tasks` |
+| GET | `/dashboard/stats` |
+
+Les tâches sont triées par priorité, puis par date d'échéance.
+
+Les tâches annulées sont masquées par défaut dans le tableau de bord.
+
+## Authentification et sécurité
+
+Les mécanismes mis en place comprennent notamment :
+
+- Hachage des mots de passe avec bcrypt.
+- Authentification par JWT.
+- Cookie de session HttpOnly, SameSite Lax et Secure en production.
+- Validation des données côté serveur.
+- Contrôles d'accès aux projets, tâches et commentaires.
+- Prévention des accès à des ressources d'autres projets (BOLA).
+- Vérification de l'appartenance des utilisateurs assignés au projet.
+- Configuration des origines CORS.
+- En-têtes de sécurité avec Helmet.
+- Limitation des requêtes sur les routes de réinitialisation du mot de passe.
+- Tokens de réinitialisation aléatoires, hachés, temporaires et à usage unique.
+- Invalidation des anciens JWT après réinitialisation du mot de passe.
+- Gestion centralisée des erreurs.
+
+Les secrets et les fichiers de base de données locale ne doivent pas être versionnés.
+
+La configuration actuelle est destinée au développement local. Un déploiement en production nécessiterait notamment HTTPS et une configuration adaptée de la messagerie.
+
+## Bibliothèques principales
+
+| Bibliothèque | Justification |
+|---|---|
+| Next.js / React / React DOM | Interface, composants, navigation et rendu serveur |
+| TypeScript | Typage et détection statique des erreurs |
+| Tailwind CSS / intégration Turbopack | Styles et mise en page responsive |
+| Express | Construction et organisation de l'API REST |
+| Prisma / Prisma Client | ORM, migrations et requêtes |
+| bcryptjs | Hachage des mots de passe |
+| jsonwebtoken | Signature et vérification des JWT |
+| cors | Configuration des requêtes cross-origin |
+| helmet | En-têtes HTTP de sécurité |
+| express-rate-limit | Limitation du nombre de requêtes |
+| dotenv | Chargement des variables d'environnement |
+| morgan | Journalisation des requêtes HTTP |
+| nodemailer | Envoi d'e-mails SMTP |
+| swagger-jsdoc | Génération de la spécification OpenAPI |
+| swagger-ui-express | Interface interactive de documentation |
+| ESLint et ses configurations | Analyse statique et qualité du code |
+| Nodemon | Redémarrage automatique de l'API en développement |
+| @types/node, @types/react, @types/react-dom | Définitions de types |
+| globals | Déclaration des variables globales pour ESLint |
+
+## Tests et qualité
+
+Le fichier `api.http` contient les scénarios de tests manuels de l'API, exécutables avec l'extension REST Client de VS Code.
+
+Ils couvrent notamment :
+
+- Authentification.
+- Opérations CRUD sur les tâches et commentaires.
+- Permissions des différents utilisateurs.
+- Tentatives d'accès à des ressources non autorisées.
+- Validation des assignations.
+- Réinitialisation du mot de passe.
+- Gestion des membres des projets.
+
+Après une nouvelle initialisation de la base, adapter les identifiants `projectId` et `otherProjectId` du fichier `api.http` aux identifiants des projets générés par le seed.
+
+Exécuter les connexions avant les requêtes authentifiées, puis suivre l'ordre des scénarios.
+
+### Vérifications du back-end
+
+```bash
+npm run lint
+npx prisma validate
+npm audit --omit=dev
 ```
 
-| Code HTTP | Codes `error` utilisés |
-|---|---|
-| 400 | `VALIDATION_ERROR`, `INVALID_JSON`, `INVALID_QUERY`, `INVALID_ASSIGNEES` |
-| 401 | `UNAUTHORIZED`, `INVALID_CREDENTIALS`, `INVALID_CURRENT_PASSWORD` |
-| 403 | `FORBIDDEN` |
-| 404 | `NOT_FOUND`, `PROJECT_NOT_FOUND`, `TASK_NOT_FOUND`, `COMMENT_NOT_FOUND`, `USER_NOT_FOUND`, `MEMBER_NOT_FOUND` |
-| 409 | `EMAIL_ALREADY_EXISTS`, `USER_ALREADY_MEMBER` |
-| 500 | `INTERNAL_SERVER_ERROR` |
+### Vérifications du front-end
 
----
+```bash
+cd frontend
+npm run lint
+npx tsc --noEmit
+npm run build
+npm audit --omit=dev
+```
 
-## 🧭 Travail en cours sur ce dépôt
+### État de l'audit des dépendances au 21 décembre 2026
 
-### 1. Pull request à reviewer : `feature/tasks-read`
+- Front-end : aucune vulnérabilité signalée par l'audit hors dépendances de développement.
+- Back-end : 7 vulnérabilités signalées, dont 4 élevées et 3 modérées.
 
-Sami, développeur de l'équipe, a commencé la gestion des tâches sur la branche `feature/tasks-read`.
-Ouvrez une pull request `feature/tasks-read` → `main` sur votre dépôt GitHub en reprenant sa description ci-dessous,
-puis **reviewez-la avant toute fusion**.
+Les vulnérabilités résiduelles concernent notamment des dépendances transitives liées à Prisma et Swagger.
 
-> **feat(tasks) : lecture des tâches d'un projet**
->
-> Ajoute les deux routes de lecture des tâches dont le front-end a besoin pour la page projet :
-> - `GET /projects/:id/tasks` : liste des tâches du projet, les plus urgentes en premier ;
-> - `GET /projects/:id/tasks/:taskId` : détail d'une tâche.
->
-> Chaque tâche est renvoyée avec son créateur, ses assignations et ses commentaires.
-> Les deux routes sont protégées par l'authentification et le contrôle d'accès au projet.
->
-> Testé avec Postman sur le jeu de données du seed.
+La migration majeure vers Prisma 7 n'a pas été effectuée afin de préserver la compatibilité avec le starter.
 
-Votre revue doit laisser une trace exploitable (commentaires de PR ou note de revue) et distinguer
-ce qui est bloquant, ce qui est à améliorer et les simples questions.
+Ces risques restent à analyser et à traiter. Les résultats de npm audit ne constituent pas une garantie de sécurité complète.
 
-### 2. Fonctionnalités à développer
+## Gestion de version et collaboration
 
-Les endpoints 🛠️ du tableau ci-dessus : création, modification et suppression des tâches (avec leurs
-assignations), et gestion complète des commentaires. Les règles à respecter sont décrites dans la section
-« Droits d'accès » et dans les commentaires `TODO` des contrôleurs.
+Le développement suit une organisation par branches :
 
-### 3. Documentation
+- `main` : version de référence.
+- `feature/*` : nouvelles fonctionnalités.
+- `fix/*` : corrections.
+- `docs/*` : documentation.
 
-Chaque route ajoutée ou modifiée doit être documentée dans Swagger (annotations `@openapi` dans `src/routes/`).
+Les modifications sont intégrées par pull requests.
 
----
+Les messages de commit suivent la convention Conventional Commits.
 
-## 🤝 Contribution
+La revue de la pull request initiale fournie par OpenClassrooms est disponible ici :
 
-- Une branche par fonctionnalité ou correction (`feature/...`, `fix/...`), fusionnée dans `main` via une pull request relue.
-- Messages de commit explicites, au format [Conventional Commits](https://www.conventionalcommits.org/fr/) (`feat:`, `fix:`, `docs:`...).
-- Ne versionnez jamais le fichier `.env` ni la base de données locale.
+[PR #2 — Revue de la lecture des tâches](https://github.com/auraweb74-S/P4-option-full-JS-dfs-Front-end-avanc-/pull/2)
+
+## Perspectives et limites
+
+- Finalisation de l'audit WCAG 2.1 AA.
+- Mesures Lighthouse et vérification des performances.
+- Analyse et correction des vulnérabilités résiduelles.
+- Validation de l'installation depuis un clone vierge.
+- Automatisation des tests unitaires, d'intégration et end-to-end.
+- Intégration continue avec GitHub Actions.
+- Génération de tâches assistée par IA (bonus optionnel).
+
+## Auteur
+
+Steve Saunier — Développeur web Fullstack JavaScript / TypeScript.
+
+Projet pédagogique réalisé dans le cadre de la formation OpenClassrooms, à partir du starter fourni.
