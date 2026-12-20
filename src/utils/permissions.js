@@ -32,6 +32,20 @@ export const getProjectAccess = async (userId, projectId) => {
   return { exists: true, isOwner, role };
 };
 
+/**
+ * Filtre les projets accessibles à un utilisateur.
+ */
+export const accessibleProjectWhere = (userId) => ({
+  OR: [
+    { ownerId: userId },
+    {
+      members: {
+        some: { userId },
+      },
+    },
+  ],
+});
+
 export const hasProjectAccess = (access) => access.role !== null;
 
 export const isProjectAdmin = (access) => access.role === "ADMIN";

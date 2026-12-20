@@ -6,15 +6,25 @@ const dueDateValue = (task) =>
   task.dueDate ? new Date(task.dueDate).getTime() : Number.POSITIVE_INFINITY;
 
 /**
- * Trie des tâches "les plus urgentes d'abord" :
- * priorité décroissante, puis date d'échéance la plus proche.
- * @template {{ priority: string, dueDate: Date | null }} T
- * @param {T[]} tasks
- * @returns {T[]}
+ * Compare deux tâches selon leur priorité puis leur échéance.
+ */
+export const compareTasksByUrgency = (a, b) => {
+  const priorityDifference =
+    (PRIORITY_RANK[a.priority] ?? 99) -
+    (PRIORITY_RANK[b.priority] ?? 99);
+
+  if (priorityDifference !== 0) {
+    return priorityDifference;
+  }
+
+  const dateA = dueDateValue(a);
+  const dateB = dueDateValue(b);
+
+  return dateA === dateB ? 0 : dateA - dateB;
+};
+
+/**
+ * Trie les tâches sans modifier le tableau original.
  */
 export const sortTasksByUrgency = (tasks) =>
-  [...tasks].sort(
-    (a, b) =>
-      (PRIORITY_RANK[a.priority] ?? 99) - (PRIORITY_RANK[b.priority] ?? 99) ||
-      dueDateValue(a) - dueDateValue(b)
-  );
+  [...tasks].sort(compareTasksByUrgency);

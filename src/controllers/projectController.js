@@ -1,5 +1,4 @@
 import prisma from "../lib/prisma.js";
-import { canModifyProject, canDeleteProject } from "../utils/permissions.js";
 import { projectInclude, publicUserSelect } from "../utils/selects.js";
 import {
   validateCreateProjectData,
@@ -7,6 +6,11 @@ import {
   validateContributorData,
 } from "../utils/validation.js";
 import { sendSuccess, sendError, sendValidationError } from "../utils/response.js";
+import {
+  canModifyProject,
+  canDeleteProject,
+  accessibleProjectWhere,
+} from "../utils/permissions.js";
 
 /** Calcule le rôle de l'utilisateur à partir d'un projet déjà chargé (sans requête supplémentaire) */
 const resolveUserRole = (project, userId) => {
@@ -52,9 +56,7 @@ export const createProject = async (req, res) => {
 /** GET /projects */
 export const getProjects = async (req, res) => {
   const projects = await prisma.project.findMany({
-    where: {
-      OR: [{ ownerId: req.user.id }, { members: { some: { userId: req.user.id } } }],
-    },
+    where: accessibleProjectWhere(req.user.id),
     include: projectInclude,
     orderBy: { updatedAt: "desc" },
   });
@@ -159,6 +161,15 @@ export const addContributor = async (req, res) => {
     return;
   }
 
+  if (role === "ADMIN" && !req.projectAccess.isOwner) {
+    return sendError(
+      res,
+      "Seul le propriétaire peut nommer un administrateur",
+      "FORBIDDEN",
+      403
+    );
+  }
+
   const member = await prisma.projectMember.create({
     data: { userId: user.id, projectId, role },
     include: { user: { select: publicUserSelect } },
@@ -170,16 +181,63 @@ export const addContributor = async (req, res) => {
 /** DELETE /projects/:id/contributors/:userId */
 export const removeContributor = async (req, res) => {
   if (!canModifyProject(req.projectAccess)) {
-    sendError(res, "Vous n'avez pas les permissions pour modifier ce projet", "FORBIDDEN", 403);
-    return;
+    return sendError(
+      res,
+      "Vous n'avez pas les permissions pour modifier ce projet",
+      "FORBIDDEN",
+      403
+    );
   }
 
   const { id: projectId, userId } = req.params;
-  const { count } = await prisma.projectMember.deleteMany({ where: { projectId, userId } });
 
-  if (count === 0) {
-    sendError(res, "Cet utilisateur n'est pas contributeur du projet", "MEMBER_NOT_FOUND", 404);
-    return;
+  const result = await prisma.$transaction(async (tx) => {
+    const member = await tx.projectMember.findUnique({
+      where: {
+        userId_projectId: { userId, projectId },
+      },
+    });
+
+    if (!member) {
+      return { error: "MEMBER_NOT_FOUND" };
+    }
+
+    if (member.role === "ADMIN" && !req.projectAccess.isOwner) {
+      return { error: "FORBIDDEN" };
+    }
+
+    await tx.taskAssignee.deleteMany({
+      where: {
+        userId,
+        task: { projectId },
+      },
+    });
+
+    await tx.projectMember.delete({
+      where: {
+        userId_projectId: { userId, projectId },
+      },
+    });
+
+    return { success: true };
+  });
+
+  if (result.error === "MEMBER_NOT_FOUND") {
+    return sendError(
+      res,
+      "Cet utilisateur n'est pas contributeur du projet",
+      "MEMBER_NOT_FOUND",
+      404
+    );
+  }
+
+  if (result.error === "FORBIDDEN") {
+    return sendError(
+      res,
+      "Seul le propriétaire peut retirer un administrateur",
+      "FORBIDDEN",
+      403
+    );
   }
 
   sendSuccess(res, "Contributeur retiré avec succès");
