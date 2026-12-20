@@ -3,6 +3,8 @@
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { apiRequest, ApiError } from "@/lib/api";
+import { statusLabels } from "@/lib/taskLabels";
+import type { TaskStatus } from "@/types/api";
 
 /** Crée ou modifie une tâche et ses assignations. */
 export async function saveTask(
@@ -101,4 +103,49 @@ export async function deleteTask(
   revalidatePath(`/projects/${projectId}`);
 
   redirect(`/projects/${projectId}`);
+}
+
+/** Modifie uniquement le statut d'une tâche depuis le Kanban. */
+export async function updateTaskStatus(
+  projectId: string,
+  taskId: string,
+  status: TaskStatus
+): Promise<string> {
+  if (
+    typeof projectId !== "string" ||
+    typeof taskId !== "string" ||
+    !projectId ||
+    !taskId
+  ) {
+    return "Identifiants invalides.";
+  }
+
+  if (
+    typeof status !== "string" ||
+    !Object.hasOwn(statusLabels, status)
+  ) {
+    return "Statut invalide.";
+  }
+
+  try {
+    await apiRequest(
+      `/projects/${encodeURIComponent(projectId)}/tasks/${encodeURIComponent(taskId)}`,
+      {
+        method: "PUT",
+        body: { status },
+      }
+    );
+  } catch (error) {
+    if (error instanceof ApiError) {
+      return error.message;
+    }
+
+    throw error;
+  }
+
+  revalidatePath("/dashboard");
+  revalidatePath("/projects");
+  revalidatePath(`/projects/${projectId}`);
+
+  return "";
 }
