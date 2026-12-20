@@ -17,6 +17,10 @@ export const projectInclude = {
   _count: { select: { tasks: true } },
 };
 
+export const commentInclude = {
+  author: { select: publicUserSelect },
+};
+
 /** Relations d'une tâche, récupérées en une seule requête (pas de N+1) */
 export const taskInclude = {
   creator: { select: publicUserSelect },
@@ -26,7 +30,7 @@ export const taskInclude = {
     orderBy: { assignedAt: "asc" },
   },
   comments: {
-    include: { author: { select: publicUserSelect } },
+    include: commentInclude,
     orderBy: { createdAt: "asc" },
   },
 };
