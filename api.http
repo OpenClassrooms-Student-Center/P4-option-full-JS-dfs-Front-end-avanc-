@@ -30,6 +30,10 @@
 @demoTaskId = {{createDemoTask.response.body.$.data.task.id}}
 @contributorTaskId = {{contributorTask.response.body.$.data.task.id}}
 
+@commentTaskId = {{createCommentTask.response.body.$.data.task.id}}
+@commentId = {{createDemoComment.response.body.$.data.comment.id}}
+@ownerCommentId = {{createOwnerComment.response.body.$.data.comment.id}}
+
 
 ### 00 — SANTÉ API | 200
 GET {{baseUrl}}/health
@@ -277,3 +281,109 @@ Content-Type: {{json}}
     "token": "{{resetToken}}",
     "newPassword": "{{password}}"
 }
+
+### 07.01 — COMMENTAIRES | Créer une tâche de test | 201
+# @name createCommentTask
+POST {{baseUrl}}/projects/{{projectId}}/tasks
+Authorization: Bearer {{aliceToken}}
+Content-Type: {{json}}
+
+{
+    "title": "Tester les commentaires"
+}
+
+### 07.02 — COMMENTAIRES | Création par Caroline | 201
+# @name createDemoComment
+POST {{baseUrl}}/projects/{{projectId}}/tasks/{{commentTaskId}}/comments
+Authorization: Bearer {{carolineToken}}
+Content-Type: {{json}}
+
+{
+    "content": "Premier commentaire de test."
+}
+
+### 07.03 — COMMENTAIRES | Liste | 200
+GET {{baseUrl}}/projects/{{projectId}}/tasks/{{commentTaskId}}/comments
+Authorization: Bearer {{bobToken}}
+
+### 07.04 — COMMENTAIRES | Détail | 200
+GET {{baseUrl}}/projects/{{projectId}}/tasks/{{commentTaskId}}/comments/{{commentId}}
+Authorization: Bearer {{aliceToken}}
+
+### 07.05 — PERMISSIONS | Modification par Bob | 403
+PUT {{baseUrl}}/projects/{{projectId}}/tasks/{{commentTaskId}}/comments/{{commentId}}
+Authorization: Bearer {{bobToken}}
+Content-Type: {{json}}
+
+{
+    "content": "Modification interdite."
+}
+
+### 07.06 — PERMISSIONS | Modification par l'auteur | 200
+PUT {{baseUrl}}/projects/{{projectId}}/tasks/{{commentTaskId}}/comments/{{commentId}}
+Authorization: Bearer {{carolineToken}}
+Content-Type: {{json}}
+
+{
+    "content": "Commentaire modifié par son auteur."
+}
+
+### 07.07 — VALIDATION | Commentaire vide | 400
+PUT {{baseUrl}}/projects/{{projectId}}/tasks/{{commentTaskId}}/comments/{{commentId}}
+Authorization: Bearer {{carolineToken}}
+Content-Type: {{json}}
+
+{
+    "content": "   "
+}
+
+### 07.08 — PERMISSIONS | Lecture par Emma | 403
+GET {{baseUrl}}/projects/{{projectId}}/tasks/{{commentTaskId}}/comments
+Authorization: Bearer {{emmaToken}}
+
+### 07.09 — PERMISSIONS | Création par Emma | 403
+POST {{baseUrl}}/projects/{{projectId}}/tasks/{{commentTaskId}}/comments
+Authorization: Bearer {{emmaToken}}
+Content-Type: {{json}}
+
+{
+    "content": "Création interdite."
+}
+
+### 07.10 — BOLA | Tâche appartenant à un autre projet | 404
+GET {{baseUrl}}/projects/{{projectId}}/tasks/{{formationTaskId}}/comments
+Authorization: Bearer {{aliceToken}}
+
+### 07.11 — BOLA | Commentaire appartenant à une autre tâche | 404
+GET {{baseUrl}}/projects/{{otherProjectId}}/tasks/{{formationTaskId}}/comments/{{commentId}}
+Authorization: Bearer {{aliceToken}}
+
+### 07.12 — PERMISSIONS | Suppression par Bob | 200
+DELETE {{baseUrl}}/projects/{{projectId}}/tasks/{{commentTaskId}}/comments/{{commentId}}
+Authorization: Bearer {{bobToken}}
+
+### 07.13 — COMMENTAIRES | Vérifier la suppression | 404
+GET {{baseUrl}}/projects/{{projectId}}/tasks/{{commentTaskId}}/comments/{{commentId}}
+Authorization: Bearer {{aliceToken}}
+
+### 07.14 — COMMENTAIRES | Création par Alice | 201
+# @name createOwnerComment
+POST {{baseUrl}}/projects/{{projectId}}/tasks/{{commentTaskId}}/comments
+Authorization: Bearer {{aliceToken}}
+Content-Type: {{json}}
+
+{
+    "content": "Commentaire du propriétaire."
+}
+
+### 07.15 — PERMISSIONS | Suppression par Caroline | 403
+DELETE {{baseUrl}}/projects/{{projectId}}/tasks/{{commentTaskId}}/comments/{{ownerCommentId}}
+Authorization: Bearer {{carolineToken}}
+
+### 07.16 — PERMISSIONS | Suppression par l'auteur | 200
+DELETE {{baseUrl}}/projects/{{projectId}}/tasks/{{commentTaskId}}/comments/{{ownerCommentId}}
+Authorization: Bearer {{aliceToken}}
+
+### 07.17 — NETTOYAGE | Supprimer la tâche de test | 200
+DELETE {{baseUrl}}/projects/{{projectId}}/tasks/{{commentTaskId}}
+Authorization: Bearer {{aliceToken}}
