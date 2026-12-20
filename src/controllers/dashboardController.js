@@ -1,33 +1,71 @@
 import prisma from "../lib/prisma.js";
 import { publicUserSelect, taskInclude } from "../utils/selects.js";
-import { sortTasksByUrgency } from "../utils/sorting.js";
+import {
+  sortTasksByUrgency,
+  compareTasksByUrgency,
+} from "../utils/sorting.js";
 import { sendSuccess } from "../utils/response.js";
+import { accessibleProjectWhere } from "../utils/permissions.js";
 
-const assignedTo = (userId) => ({ assignees: { some: { userId } } });
+const assignedTo = (userId, includeCancelled = false) => ({
+  assignees: {
+    some: { userId },
+  },
+  project: {
+    is: accessibleProjectWhere(userId),
+  },
+  ...(includeCancelled ? {} : {
+    status: { not: "CANCELLED" },
+  }),
+});
 
 /** GET /dashboard/assigned-tasks : tâches assignées, les plus urgentes d'abord */
 export const getAssignedTasks = async (req, res) => {
   const tasks = await prisma.task.findMany({
-    where: assignedTo(req.user.id),
+where: assignedTo(
+  req.user.id,
+  req.query.includeCancelled === "true"
+),
     include: taskInclude,
   });
 
   sendSuccess(res, "Tâches assignées récupérées", { tasks: sortTasksByUrgency(tasks) });
 };
 
-/** GET /dashboard/projects-with-tasks : projets où l'utilisateur a des tâches assignées */
+/** GET /dashboard/projects-with-tasks */
 export const getProjectsWithTasks = async (req, res) => {
+const where = assignedTo(
+  req.user.id,
+  req.query.includeCancelled === "true"
+);
+
   const projects = await prisma.project.findMany({
-    where: { tasks: { some: assignedTo(req.user.id) } },
+    where: {
+      ...accessibleProjectWhere(req.user.id),
+      tasks: { some: where },
+    },
     include: {
       owner: { select: publicUserSelect },
-      tasks: { where: assignedTo(req.user.id), include: taskInclude },
+      tasks: {
+        where,
+        include: taskInclude,
+      },
     },
-    orderBy: { name: "asc" },
   });
 
+  const sortedProjects = projects
+    .map((project) => ({
+      ...project,
+      tasks: sortTasksByUrgency(project.tasks),
+    }))
+    .filter((project) => project.tasks.length > 0)
+    .sort((a, b) =>
+      compareTasksByUrgency(a.tasks[0], b.tasks[0]) ||
+      a.name.localeCompare(b.name, "fr")
+    );
+
   sendSuccess(res, "Projets avec tâches récupérés", {
-    projects: projects.map((project) => ({ ...project, tasks: sortTasksByUrgency(project.tasks) })),
+    projects: sortedProjects,
   });
 };
 

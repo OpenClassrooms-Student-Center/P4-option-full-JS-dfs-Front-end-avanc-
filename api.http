@@ -34,6 +34,9 @@
 @commentId = {{createDemoComment.response.body.$.data.comment.id}}
 @ownerCommentId = {{createOwnerComment.response.body.$.data.comment.id}}
 
+@permissionProjectId = {{permissionProject.response.body.$.data.project.id}}
+@permissionTaskId = {{permissionTask.response.body.$.data.task.id}}
+
 
 ### 00 — SANTÉ API | 200
 GET {{baseUrl}}/health
@@ -386,4 +389,89 @@ Authorization: Bearer {{aliceToken}}
 
 ### 07.17 — NETTOYAGE | Supprimer la tâche de test | 200
 DELETE {{baseUrl}}/projects/{{projectId}}/tasks/{{commentTaskId}}
+Authorization: Bearer {{aliceToken}}
+
+### 08.01 — PROJETS | Créer un projet de test | 201
+# @name permissionProject
+POST {{baseUrl}}/projects
+Authorization: Bearer {{aliceToken}}
+Content-Type: {{json}}
+
+{
+    "name": "Test permissions Abricot",
+    "contributors": ["caroline@example.com"]
+}
+
+### 08.02 — PROJETS | Alice ajoute Bob comme administrateur | 201
+POST {{baseUrl}}/projects/{{permissionProjectId}}/contributors
+Authorization: Bearer {{aliceToken}}
+Content-Type: {{json}}
+
+{
+    "email": "bob@example.com",
+    "role": "ADMIN"
+}
+
+### 08.03 — PROJETS | Bob tente de nommer Emma administratrice | 403
+POST {{baseUrl}}/projects/{{permissionProjectId}}/contributors
+Authorization: Bearer {{bobToken}}
+Content-Type: {{json}}
+
+{
+    "email": "emma@example.com",
+    "role": "ADMIN"
+}
+
+### 08.04 — PROJETS | Bob ajoute Emma comme contributrice | 201
+POST {{baseUrl}}/projects/{{permissionProjectId}}/contributors
+Authorization: Bearer {{bobToken}}
+Content-Type: {{json}}
+
+{
+    "email": "emma@example.com",
+    "role": "CONTRIBUTOR"
+}
+
+### 08.05 — PROJETS | Assigner une tâche à Emma | 201
+# @name permissionTask
+POST {{baseUrl}}/projects/{{permissionProjectId}}/tasks
+Authorization: Bearer {{aliceToken}}
+Content-Type: {{json}}
+
+{
+    "title": "Test de révocation des accès",
+    "priority": "URGENT",
+    "assigneeIds": ["{{emmaId}}"]
+}
+
+### 08.06 — DASHBOARD | Vérifier la tâche assignée à Emma | 200
+GET {{baseUrl}}/dashboard/assigned-tasks
+Authorization: Bearer {{emmaToken}}
+
+### 08.07 — PROJETS | Retirer Emma du projet | 200
+DELETE {{baseUrl}}/projects/{{permissionProjectId}}/contributors/{{emmaId}}
+Authorization: Bearer {{bobToken}}
+
+### 08.08 — DASHBOARD | La tâche ne doit plus apparaître | 200
+GET {{baseUrl}}/dashboard/assigned-tasks
+Authorization: Bearer {{emmaToken}}
+
+### 08.09 — DASHBOARD | Le projet ne doit plus apparaître | 200
+GET {{baseUrl}}/dashboard/projects-with-tasks
+Authorization: Bearer {{emmaToken}}
+
+### 08.10 — PROJETS | Vérifier la révocation d'accès | 403
+GET {{baseUrl}}/projects/{{permissionProjectId}}
+Authorization: Bearer {{emmaToken}}
+
+### 08.11 — TÂCHES | Vérifier que les assignations sont vides | 200
+GET {{baseUrl}}/projects/{{permissionProjectId}}/tasks/{{permissionTaskId}}
+Authorization: Bearer {{aliceToken}}
+
+### 08.12 — PROJETS | Supprimer le projet avec Bob | 403
+DELETE {{baseUrl}}/projects/{{permissionProjectId}}
+Authorization: Bearer {{bobToken}}
+
+### 08.13 — NETTOYAGE | Supprimer le projet avec Alice | 200
+DELETE {{baseUrl}}/projects/{{permissionProjectId}}
 Authorization: Bearer {{aliceToken}}

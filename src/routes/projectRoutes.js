@@ -154,6 +154,7 @@ router.delete("/:id", requireProjectAccess, deleteProject);
  * /projects/{id}/contributors:
  *   post:
  *     summary: Ajouter un contributeur (administrateurs uniquement)
+ *     description: Seul le propriétaire peut ajouter un administrateur.
  *     tags: [Contributeurs]
  *     parameters:
  *       - $ref: '#/components/parameters/ProjectId'
@@ -198,6 +199,7 @@ router.delete("/:id", requireProjectAccess, deleteProject);
  * /projects/{id}/contributors/{userId}:
  *   delete:
  *     summary: Retirer un contributeur (administrateurs uniquement)
+ *     description: Seul le propriétaire peut retirer un administrateur. Les assignations du membre sont supprimées.
  *     tags: [Contributeurs]
  *     parameters:
  *       - $ref: '#/components/parameters/ProjectId'

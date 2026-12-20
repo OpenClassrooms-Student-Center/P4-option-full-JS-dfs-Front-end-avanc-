@@ -12,6 +12,11 @@ router.use(authenticateToken);
  *   get:
  *     summary: Tâches assignées à l'utilisateur connecté (les plus urgentes d'abord)
  *     tags: [Tableau de bord]
+ *     parameters:
+ *       - in: query
+ *         name: includeCancelled
+ *         schema: { type: boolean, default: false }
+ *         description: Inclure les tâches annulées
  *     responses:
  *       200:
  *         description: Tâches triées par priorité puis par échéance
@@ -36,8 +41,13 @@ router.get("/assigned-tasks", getAssignedTasks);
  * @openapi
  * /dashboard/projects-with-tasks:
  *   get:
- *     summary: Projets dans lesquels l'utilisateur a des tâches assignées
+ *     summary: Projets avec des tâches assignées, classés par urgence
  *     tags: [Tableau de bord]
+ *     parameters:
+ *       - in: query
+ *         name: includeCancelled
+ *         schema: { type: boolean, default: false }
+ *         description: Inclure les tâches annulées
  *     responses:
  *       200:
  *         description: Projets avec uniquement les tâches assignées à l'utilisateur
