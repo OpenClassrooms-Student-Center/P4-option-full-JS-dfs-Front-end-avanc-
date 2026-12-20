@@ -1,6 +1,7 @@
 import Link from "next/link";
 import type { Task, TaskStatus } from "@/types/api";
 import { statusLabels, priorityLabels } from "@/lib/taskLabels";
+import { buildDashboardHref, type DashboardFilters } from "@/lib/dashboardNavigation";
 
 const statusStyles: Record<TaskStatus, string> = {
     TODO: "bg-todo text-red-800",
@@ -13,11 +14,13 @@ const statusStyles: Record<TaskStatus, string> = {
 type TaskCardProps = {
     task: Task;
     compact?: boolean;
+    dashboardFilters?: DashboardFilters;
 };
 
 export default function TaskCard({
     task,
     compact = false,
+    dashboardFilters,
 }: TaskCardProps) {
     const dueDate = task.dueDate
         ? new Intl.DateTimeFormat("fr-FR", {
@@ -57,7 +60,10 @@ export default function TaskCard({
                 </span>
 
                 <Link
-                    href={`/projects/${task.projectId}?taskId=${task.id}`}
+                    href={dashboardFilters
+                        ? buildDashboardHref(dashboardFilters, task.id)
+                        : `/projects/${task.projectId}?taskId=${task.id}`}
+                    scroll={dashboardFilters ? false : undefined}
                     className="rounded-md bg-ink px-4 py-2 text-sm text-white hover:bg-neutral-700"
                     aria-label={`Voir la tâche : ${task.title}`}
                 >

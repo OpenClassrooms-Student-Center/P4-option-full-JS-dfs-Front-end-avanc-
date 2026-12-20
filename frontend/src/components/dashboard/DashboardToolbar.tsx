@@ -3,7 +3,8 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 
-export type DashboardView = "list" | "kanban" | "projects";
+import { buildDashboardHref, type DashboardView } from "@/lib/dashboardNavigation";
+export type { DashboardView } from "@/lib/dashboardNavigation";
 
 type DashboardToolbarProps = {
   view: DashboardView;
@@ -29,13 +30,11 @@ export default function DashboardToolbar({
     showCancelled: boolean,
     selectedMonth: string
   ) {
-    const params = new URLSearchParams({
+    return buildDashboardHref({
       view: selectedView,
-      includeCancelled: String(showCancelled),
+      includeCancelled: showCancelled,
       month: selectedMonth,
     });
-
-    return `/dashboard?${params.toString()}`;
   }
 
   return (

@@ -29,7 +29,7 @@ export default function Modal({
   }, []);
 
   function closeModal() {
-    router.replace(closeHref);
+    router.replace(closeHref, { scroll: false });
   }
 
   return (

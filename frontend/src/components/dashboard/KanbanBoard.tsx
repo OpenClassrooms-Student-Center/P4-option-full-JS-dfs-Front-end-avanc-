@@ -10,11 +10,11 @@ import type { Task, TaskStatus } from "@/types/api";
 import { updateTaskStatus } from "@/actions/tasks";
 import { statusLabels } from "@/lib/taskLabels";
 import TaskCard from "./TaskCard";
+import type { DashboardFilters } from "@/lib/dashboardNavigation";
 
 type KanbanBoardProps = {
   tasks: Task[];
-  month: string;
-  includeCancelled: boolean;
+  dashboardFilters: DashboardFilters;
 };
 
 const columns: { status: TaskStatus; label: string }[] = [
@@ -26,9 +26,9 @@ const columns: { status: TaskStatus; label: string }[] = [
 
 export default function KanbanBoard({
   tasks,
-  month,
-  includeCancelled,
+  dashboardFilters,
 }: KanbanBoardProps) {
+  const { month, includeCancelled } = dashboardFilters;
   const [draggedTaskId, setDraggedTaskId] = useState<string | null>(
     null
   );
@@ -239,7 +239,7 @@ export default function KanbanBoard({
                             : ""
                         }`}
                       >
-                        <TaskCard task={task} compact />
+                        <TaskCard task={task} compact dashboardFilters={dashboardFilters} />
                       </div>
 
                       {/* Alternative au glisser-déposer. */}

@@ -5,11 +5,13 @@ import { redirect } from "next/navigation";
 import { apiRequest, ApiError } from "@/lib/api";
 import { statusLabels } from "@/lib/taskLabels";
 import type { TaskStatus } from "@/types/api";
+import { buildDashboardHref, type DashboardFilters } from "@/lib/dashboardNavigation";
 
 /** Crée ou modifie une tâche et ses assignations. */
 export async function saveTask(
   projectId: string,
   taskId: string | null,
+  dashboardFilters: DashboardFilters | null,
   _previousState: string,
   formData: FormData
 ): Promise<string> {
@@ -77,13 +79,16 @@ export async function saveTask(
   revalidatePath("/projects");
   revalidatePath(`/projects/${projectId}`);
 
-  redirect(`/projects/${projectId}`);
+  redirect(dashboardFilters
+    ? buildDashboardHref(dashboardFilters)
+    : `/projects/${encodeURIComponent(projectId)}`);
 }
 
 /** Supprime une tâche et ses relations en cascade. */
 export async function deleteTask(
   projectId: string,
-  taskId: string
+  taskId: string,
+  dashboardFilters: DashboardFilters | null
 ): Promise<string> {
   try {
     await apiRequest(
@@ -102,7 +107,9 @@ export async function deleteTask(
   revalidatePath("/projects");
   revalidatePath(`/projects/${projectId}`);
 
-  redirect(`/projects/${projectId}`);
+  redirect(dashboardFilters
+    ? buildDashboardHref(dashboardFilters)
+    : `/projects/${encodeURIComponent(projectId)}`);
 }
 
 /** Modifie uniquement le statut d'une tâche depuis le Kanban. */
