@@ -2,6 +2,7 @@
 
 import { useActionState, useState } from "react";
 import { saveTask, deleteTask } from "@/actions/tasks";
+import { buildDashboardHref, type DashboardFilters } from "@/lib/dashboardNavigation";
 import { statusLabels, priorityLabels } from "@/lib/taskLabels";
 import type { Project, Task } from "@/types/api";
 import Modal from "@/components/ui/Modal";
@@ -11,9 +12,12 @@ import TaskComments from "./TaskComments";
 
 const fieldClass = "w-full rounded-md border border-field-border bg-surface p-3";
 
-function DeleteTaskForm({ task }: { task: Task }) {
+function DeleteTaskForm({ task, dashboardFilters }: {
+    task: Task;
+    dashboardFilters?: DashboardFilters;
+}) {
     const [message, formAction, isPending] = useActionState(
-        deleteTask.bind(null, task.projectId, task.id),
+        deleteTask.bind(null, task.projectId, task.id, dashboardFilters ?? null),
         ""
     );
 
@@ -53,10 +57,12 @@ export default function TaskForm({
     project,
     task,
     currentUserId,
+    dashboardFilters,
 }: {
     project: Project;
     task?: Task;
     currentUserId: string;
+    dashboardFilters?: DashboardFilters;
 }) {
     const [title, setTitle] = useState(task?.title ?? "");
     const [description, setDescription] = useState(
@@ -76,7 +82,7 @@ export default function TaskForm({
     );
 
     const [message, formAction, isPending] = useActionState(
-        saveTask.bind(null, project.id, task?.id ?? null),
+        saveTask.bind(null, project.id, task?.id ?? null, dashboardFilters ?? null),
         ""
     );
 
@@ -88,7 +94,9 @@ export default function TaskForm({
     return (
         <Modal
             title={task ? "Détail de la tâche" : "Créer une tâche"}
-            closeHref={`/projects/${project.id}`}
+            closeHref={dashboardFilters
+                ? buildDashboardHref(dashboardFilters)
+                : `/projects/${project.id}`}
         >
             <form action={formAction} className="space-y-5">
                 <Input
@@ -216,7 +224,7 @@ export default function TaskForm({
 
       {task && (
         <div className="mt-6 space-y-6 border-t border-outline pt-5">
-          <DeleteTaskForm task={task} />
+          <DeleteTaskForm task={task} dashboardFilters={dashboardFilters} />
 
           <TaskComments
             task={task}

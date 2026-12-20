@@ -1,17 +1,22 @@
-import { apiGet } from "@/lib/api";
-import type { DashboardProject, Task } from "@/types/api";
-import DashboardToolbar, {
-  type DashboardView,
-} from "@/components/dashboard/DashboardToolbar";
+import { apiGet, ApiError, getCurrentUser } from "@/lib/api";
+import {
+  readDashboardFilters,
+  buildDashboardHref,
+} from "@/lib/dashboardNavigation";
+import type { DashboardProject, Project, Task } from "@/types/api";
+import DashboardToolbar from "@/components/dashboard/DashboardToolbar";
 import TaskCard from "@/components/dashboard/TaskCard";
 import KanbanBoard from "@/components/dashboard/KanbanBoard";
 import ProjectTaskList from "@/components/dashboard/ProjectTaskList";
+import TaskForm from "@/components/tasks/TaskForm";
+import Modal from "@/components/ui/Modal";
 
 type DashboardPageProps = {
   searchParams: Promise<{
     view?: string | string[];
     includeCancelled?: string | string[];
     month?: string | string[];
+    taskId?: string | string[];
   }>;
 };
 
@@ -20,18 +25,8 @@ export default async function DashboardPage({
 }: DashboardPageProps) {
   const params = await searchParams;
 
-  const view: DashboardView =
-    params.view === "kanban" || params.view === "projects"
-      ? params.view
-      : "list";
-
-  const includeCancelled = params.includeCancelled === "true";
-
-  const month =
-    typeof params.month === "string" &&
-    /^[1-9]\d{3}-(0[1-9]|1[0-2])$/.test(params.month)
-      ? params.month
-      : new Date().toISOString().slice(0, 7);
+  const dashboardFilters = readDashboardFilters(params);
+  const { view, includeCancelled } = dashboardFilters;
 
   const query = `includeCancelled=${includeCancelled}`;
 
@@ -53,6 +48,38 @@ export default async function DashboardPage({
         ).tasks
       : [];
 
+  const availableTasks =
+    view === "projects"
+      ? projects.flatMap((project) => project.tasks)
+      : tasks;
+
+  const taskId =
+    typeof params.taskId === "string" ? params.taskId : null;
+
+  // Recherche uniquement dans les tâches accessibles du dashboard.
+  const selectedTask = availableTasks.find(
+    (task) => task.id === taskId
+  );
+
+  // Récupère les membres du projet et le rôle de l'utilisateur.
+  const modalData = selectedTask
+    ? await Promise.all([
+        getCurrentUser(),
+        apiGet<{ project: Project }>(
+          `/projects/${encodeURIComponent(selectedTask.projectId)}`
+        ),
+      ]).catch((error: unknown) => {
+        if (
+          error instanceof ApiError &&
+          (error.status === 403 || error.status === 404)
+        ) {
+          return null;
+        }
+
+        throw error;
+      })
+    : null;
+
   return (
     <div className="space-y-8">
       <div>
@@ -65,11 +92,7 @@ export default async function DashboardPage({
         </p>
       </div>
 
-      <DashboardToolbar
-        view={view}
-        includeCancelled={includeCancelled}
-        month={month}
-      />
+      <DashboardToolbar {...dashboardFilters} />
 
       {view === "list" && (
         <section aria-labelledby="assigned-tasks-title">
@@ -86,7 +109,10 @@ export default async function DashboardPage({
             <ul className="space-y-3">
               {tasks.map((task) => (
                 <li key={task.id}>
-                  <TaskCard task={task} />
+                  <TaskCard
+                    task={task}
+                    dashboardFilters={dashboardFilters}
+                  />
                 </li>
               ))}
             </ul>
@@ -97,13 +123,37 @@ export default async function DashboardPage({
       {view === "kanban" && (
         <KanbanBoard
           tasks={tasks}
-          month={month}
-          includeCancelled={includeCancelled}
+          dashboardFilters={dashboardFilters}
         />
       )}
 
       {view === "projects" && (
-        <ProjectTaskList projects={projects} />
+        <ProjectTaskList
+          projects={projects}
+          dashboardFilters={dashboardFilters}
+        />
+      )}
+
+      {selectedTask && modalData && (
+        <TaskForm
+          key={selectedTask.id}
+          task={selectedTask}
+          project={modalData[1].project}
+          currentUserId={modalData[0].id}
+          dashboardFilters={dashboardFilters}
+        />
+      )}
+
+      {taskId && (!selectedTask || !modalData) && (
+        <Modal
+          title="Tâche indisponible"
+          closeHref={buildDashboardHref(dashboardFilters)}
+        >
+          <p>
+            Cette tâche ne fait plus partie des tâches disponibles
+            dans votre tableau de bord.
+          </p>
+        </Modal>
       )}
     </div>
   );

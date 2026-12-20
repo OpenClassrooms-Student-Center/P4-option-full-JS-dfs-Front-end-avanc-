@@ -1,13 +1,16 @@
 import Link from "next/link";
 import type { DashboardProject } from "@/types/api";
 import TaskCard from "./TaskCard";
+import type { DashboardFilters } from "@/lib/dashboardNavigation";
 
 type ProjectTaskListProps = {
   projects: DashboardProject[];
+  dashboardFilters: DashboardFilters;
 };
 
 export default function ProjectTaskList({
   projects,
+  dashboardFilters,
 }: ProjectTaskListProps) {
   if (projects.length === 0) {
     return <p>Aucun projet avec des tâches assignées.</p>;
@@ -33,7 +36,7 @@ export default function ProjectTaskList({
           <ul className="space-y-3">
             {project.tasks.map((task) => (
               <li key={task.id}>
-                <TaskCard task={task} />
+                <TaskCard task={task} dashboardFilters={dashboardFilters} />
               </li>
             ))}
           </ul>
