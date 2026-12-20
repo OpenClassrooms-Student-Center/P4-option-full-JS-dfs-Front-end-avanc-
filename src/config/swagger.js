@@ -138,6 +138,33 @@ const options = {
             createdAt: { type: "string", format: "date-time" },
             updatedAt: { type: "string", format: "date-time" },
           },
+          CommentWriteInput: {
+            type: "object",
+            required: ["content"],
+            properties: {
+              content: {
+                type: "string",
+                minLength: 1,
+                maxLength: 2000,
+              },
+            },
+          },
+          CommentResult: {
+            allOf: [
+              { $ref: "#/components/schemas/Success" },
+              {
+                type: "object",
+                properties: {
+                  data: {
+                    type: "object",
+                    properties: {
+                      comment: { $ref: "#/components/schemas/Comment" },
+                    },
+                  },
+                },
+              },
+            ],
+          },
         },
         Task: {
           type: "object",

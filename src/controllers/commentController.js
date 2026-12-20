@@ -1,44 +1,121 @@
-import { sendError } from "../utils/response.js";
+import prisma from "../lib/prisma.js";
+import { commentInclude } from "../utils/selects.js";
+import { validateCommentData } from "../utils/validation.js";
+import { isProjectAdmin } from "../utils/permissions.js";
+import {
+  sendSuccess,
+  sendError,
+  sendValidationError,
+} from "../utils/response.js";
 
-/*
- * Routes protégées par authenticateToken + requireProjectAccess :
- * l'utilisateur est membre du projet :id.
- *
- * Règles métier à respecter :
- * - la tâche :taskId doit appartenir au projet :id (sinon 404 TASK_NOT_FOUND) ;
- * - le commentaire :commentId doit appartenir à la tâche :taskId (sinon 404 COMMENT_NOT_FOUND) ;
- * - tout membre du projet peut lire et ajouter des commentaires ;
- * - seul l'auteur peut modifier son commentaire ;
- * - l'auteur ou un administrateur du projet peut supprimer un commentaire.
- *
- * Validation du contenu : voir validateCommentData dans utils/validation.js.
- */
-
-const notImplemented = (res) => {
-  sendError(res, "Fonctionnalité à implémenter", "NOT_IMPLEMENTED", 501);
-};
-
-/** GET /projects/:id/tasks/:taskId/comments — TODO (étudiant) : 200 { comments } (ordre chronologique) */
+/** GET /projects/:id/tasks/:taskId/comments */
 export const getComments = async (req, res) => {
-  notImplemented(res);
+  const comments = await prisma.comment.findMany({
+    where: { taskId: req.task.id },
+    include: commentInclude,
+    orderBy: { createdAt: "asc" },
+  });
+
+  sendSuccess(res, "Commentaires récupérés avec succès", {
+    comments,
+  });
 };
 
-/** GET /projects/:id/tasks/:taskId/comments/:commentId — TODO (étudiant) : 200 { comment } */
+/** GET /projects/:id/tasks/:taskId/comments/:commentId */
 export const getComment = async (req, res) => {
-  notImplemented(res);
+  sendSuccess(res, "Commentaire récupéré avec succès", {
+    comment: req.comment,
+  });
 };
 
-/** POST /projects/:id/tasks/:taskId/comments — TODO (étudiant) : 201 { comment } */
+/** POST /projects/:id/tasks/:taskId/comments */
 export const createComment = async (req, res) => {
-  notImplemented(res);
+  const body = req.body ?? {};
+  const errors = validateCommentData(body);
+
+  if (errors.length > 0) {
+    return sendValidationError(res, "Données invalides", errors);
+  }
+
+  const comment = await prisma.comment.create({
+    data: {
+      content: body.content.trim(),
+      taskId: req.task.id,
+      authorId: req.user.id,
+    },
+    include: commentInclude,
+  });
+
+  sendSuccess(res, "Commentaire créé avec succès", {
+    comment,
+  }, 201);
 };
 
-/** PUT /projects/:id/tasks/:taskId/comments/:commentId — TODO (étudiant) : 200 { comment } */
+/** PUT /projects/:id/tasks/:taskId/comments/:commentId */
 export const updateComment = async (req, res) => {
-  notImplemented(res);
+  if (req.comment.authorId !== req.user.id) {
+    return sendError(
+      res,
+      "Seul l'auteur peut modifier ce commentaire",
+      "FORBIDDEN",
+      403
+    );
+  }
+
+  const body = req.body ?? {};
+  const errors = validateCommentData(body);
+
+  if (errors.length > 0) {
+    return sendValidationError(res, "Données invalides", errors);
+  }
+
+  const comment = await prisma.comment.update({
+    where: {
+      id: req.comment.id,
+      taskId: req.task.id,
+      authorId: req.user.id,
+    },
+    data: {
+      content: body.content.trim(),
+    },
+    include: commentInclude,
+  });
+
+  sendSuccess(res, "Commentaire modifié avec succès", {
+    comment,
+  });
 };
 
-/** DELETE /projects/:id/tasks/:taskId/comments/:commentId — TODO (étudiant) : 200 */
+/** DELETE /projects/:id/tasks/:taskId/comments/:commentId */
 export const deleteComment = async (req, res) => {
-  notImplemented(res);
+  const isAuthor = req.comment.authorId === req.user.id;
+  const isAdmin = isProjectAdmin(req.projectAccess);
+
+  if (!isAuthor && !isAdmin) {
+    return sendError(
+      res,
+      "Vous ne pouvez pas supprimer ce commentaire",
+      "FORBIDDEN",
+      403
+    );
+  }
+
+  const result = await prisma.comment.deleteMany({
+    where: {
+      id: req.comment.id,
+      taskId: req.task.id,
+      ...(isAdmin ? {} : { authorId: req.user.id }),
+    },
+  });
+
+  if (result.count === 0) {
+    return sendError(
+      res,
+      "Commentaire non trouvé",
+      "COMMENT_NOT_FOUND",
+      404
+    );
+  }
+
+  sendSuccess(res, "Commentaire supprimé avec succès");
 };
