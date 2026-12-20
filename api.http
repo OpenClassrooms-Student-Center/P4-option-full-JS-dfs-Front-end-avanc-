@@ -77,3 +77,30 @@ Authorization: Bearer {{loginBob.response.body.$.data.token}}
 ### Vérification de la faille BOLA avec Bob - 404 attendu
 GET {{baseUrl}}/projects/{{projectId}}/tasks/{{formationTasks.response.body.$.data.tasks[0].id}}
 Authorization: Bearer {{loginBob.response.body.$.data.token}}
+
+### Demande de réinitialisation - 202 attendu
+POST {{baseUrl}}/auth/forgot-password
+Content-Type: application/json
+
+{
+    "email": "alice@example.com"
+}
+
+### Adresse inconnue - même réponse 202 attendue
+POST {{baseUrl}}/auth/forgot-password
+Content-Type: application/json
+
+{
+    "email": "inconnu@example.com"
+}
+
+### Réutilisation du token - 400 attendu
+# @prompt resetToken Token déjà utilisé
+# @prompt password Nouveau mot de passe
+POST {{baseUrl}}/auth/reset-password
+Content-Type: application/json
+
+{
+    "token": "{{resetToken}}",
+    "newPassword": "{{password}}"
+}
